@@ -490,7 +490,7 @@ public static class EksporAppApbdes
 
         // Daftar kegiatan teratas (pengganti grafik batang): perubahan terbesar atau anggaran terbesar.
         int a = 14;
-        ws.Cell(a, 5).Value = ubah ? "📈 SADAR PERUBAHAN — 15 kegiatan dengan perubahan terbesar" : "📈 15 KEGIATAN DENGAN ANGGARAN TERBESAR";
+        ws.Cell(a, 5).Value = ubah ? "📈 15 KEGIATAN DENGAN PERUBAHAN TERBESAR" : "📈 15 KEGIATAN DENGAN ANGGARAN TERBESAR";
         ws.Range(a, 5, a, 14).Merge().Style.Font.Bold = true;
         ws.Cell(a, 5).Style.Font.FontColor = Biru; ws.Cell(a, 5).Style.Font.FontSize = 11;
         ws.Row(a).Height = 19.5;
