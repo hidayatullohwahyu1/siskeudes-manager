@@ -209,6 +209,18 @@ public sealed class AppState : Bindable
                 }
                 db.SetMeta("versi_referensi", "2");
             }
+            // Versi 3: seluruh daftar kegiatan resmi disimpan permanen (berlaku untuk setiap tahun anggaran).
+            if (db.GetMeta("versi_referensi") != "3")
+            {
+                using (ChangeTracker.Suspend())
+                {
+                    DefaultReferensi.Lengkapi(refr);
+                    var urut = refr.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).ToList();
+                    refr.Kegiatan.Clear();
+                    foreach (var k in urut) refr.Kegiatan.Add(k);
+                }
+                db.SetMeta("versi_referensi", "3");
+            }
         }
         catch (Exception ex)
         {

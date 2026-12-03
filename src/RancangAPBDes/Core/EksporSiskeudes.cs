@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using ClosedXML.Excel;
 
 namespace RancangAPBDes.Core;
@@ -162,7 +162,7 @@ public static class EksporSiskeudes
     }
 
     /// <summary>Pasangkan rincian semula & menjadi berdasarkan uraian (urutan dipertahankan).</summary>
-    static IEnumerable<(RincianAnggaran? a, RincianAnggaran? b)> Pasangkan(List<RincianAnggaran> a, List<RincianAnggaran> b)
+    internal static IEnumerable<(RincianAnggaran? a, RincianAnggaran? b)> Pasangkan(List<RincianAnggaran> a, List<RincianAnggaran> b)
     {
         var sisaA = new List<RincianAnggaran>(a);
         foreach (var y in b)

@@ -7,6 +7,9 @@ sebelum data diinput dan di-posting di Siskeudes resmi.
 - Struktur dan istilah mengikuti Siskeudes (Bidang, Sub Bidang, Kegiatan, Paket, RAP/RAB, Sumberdana).
 - Beberapa skenario per tahun anggaran, bisa dibandingkan dan dikunci (Posting).
 - Laporan cetak/PDF dan ekspor Excel, termasuk daftar siap input ke Siskeudes.
+- Ekspor buku kerja "APP APBDes": BERANDA (dashboard + menu navigasi), Ringkasan, Tracking Triwulan, RAB per kegiatan
+  (Semula/Menjadi/Realisasi), Pendapatan & Pembiayaan — rekap memakai rumus Excel.
+- Referensi kegiatan resmi lengkap (±300 kode Bidang 1–5) tersimpan di aplikasi untuk setiap tahun anggaran.
 - Tidak mencakup penatausahaan (SPP, pencairan, dll.) dan pembukuan — itu tetap di Siskeudes.
 
 Aplikasi ini **bukan** produk resmi BPKP/Kemendagri dan tidak terhubung ke Siskeudes.

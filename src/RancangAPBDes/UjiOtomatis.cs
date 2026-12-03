@@ -174,6 +174,34 @@ public static class UjiOtomatis
         Cek(Total(h2.Versi["Semula"]) == Total(dLain) && Total(h2.Versi["Menjadi"]) == Total(d), $"Ekspor perubahan→impor: total Semula {Total(dLain)} & Menjadi {Total(d)} sama");
         Cek(h2.Selisih.Count == 0, "Ekspor perubahan→impor: tidak ada selisih" + (h2.Selisih.Count > 0 ? " — " + h2.Selisih[0] : ""));
 
+        // Buku kerja APP APBDes: rumus rekap harus menghasilkan angka yang sama dengan aplikasi.
+        foreach (var (nama, sem, dSem) in new (string, SkenarioInfo?, DataSkenario?)[] { ("murni", null, null), ("perubahan", lain, dLain) })
+        {
+            var f3 = Path.Combine(folder, $"app_apbdes_{nama}.xlsx");
+            EksporAppApbdes.Simpan(f3, S.Desa, aktif, d, sem, dSem);
+            using var wb = new ClosedXML.Excel.XLWorkbook(f3);
+            var lembar = wb.Worksheets.Select(w => w.Name).ToList();
+            Cek(lembar.Take(3).SequenceEqual(new[] { "BERANDA", "Ringkasan APBDes", "Tracking Triwulan" }) && lembar.Count == d.Kegiatan.Select(k => k.Kode).Union(dSem?.Kegiatan.Select(k => k.Kode) ?? Enumerable.Empty<string>()).Distinct().Count() + 4,
+                $"APP APBDes ({nama}): urutan & jumlah lembar ({lembar.Count})");
+            var rk = wb.Worksheet("Ringkasan APBDes");
+            var totRow = rk.Column(1).CellsUsed().First(c => c.GetString() == "TOTAL ANGGARAN APBDES").Address.RowNumber;
+            decimal Angka(ClosedXML.Excel.IXLCell c) => (decimal)c.Value.GetNumber();
+            var belanjaM = d.Kegiatan.Sum(k => k.Total);
+            var belanjaA = (dSem ?? d).Kegiatan.Sum(k => k.Total);
+            Cek(Angka(rk.Cell(totRow, 7)) == belanjaM && Angka(rk.Cell(totRow, 6)) == belanjaA,
+                $"APP APBDes ({nama}): total Ringkasan (rumus) = belanja {belanjaA:#,0} → {belanjaM:#,0}");
+            var tr = wb.Worksheet("Tracking Triwulan");
+            var totTr = tr.Column(1).CellsUsed().First(c => c.GetString() == "TOTAL REALISASI APBDES").Address.RowNumber;
+            Cek(Angka(tr.Cell(totTr, 5)) == belanjaM && Angka(tr.Cell(totTr, 11)) == belanjaM, $"APP APBDes ({nama}): Tracking pagu & sisa = belanja");
+            Cek(Angka(wb.Worksheet("BERANDA").Cell(7, 7)) == belanjaM, $"APP APBDes ({nama}): kartu Beranda terhubung ke Ringkasan");
+            Cek(Angka(wb.Worksheet("BERANDA").Cell(11, 5)) == d.Pendapatan.Sum(x => x.Jumlah), $"APP APBDes ({nama}): kartu Total Pendapatan");
+            var tautanRusak = wb.Worksheets.SelectMany(w => w.Hyperlinks).Where(h => h.IsExternal == false)
+                .Select(h => h.InternalAddress.Split('!')[0].Trim('\'').Replace("''", "'")).Where(n => !lembar.Contains(n)).ToList();
+            Cek(tautanRusak.Count == 0, $"APP APBDes ({nama}): semua tautan navigasi menuju lembar yang ada" + (tautanRusak.Count > 0 ? " — " + tautanRusak[0] : ""));
+        }
+        Cek(S.Referensi.Kegiatan.Count >= 297 && Lookup.AdaKegiatan("2.1.01") && Lookup.AdaKegiatan("4.7.97") && Lookup.AdaKegiatan("5.3.00"),
+            $"Referensi kegiatan resmi lengkap ({S.Referensi.Kegiatan.Count} kegiatan)");
+
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
     }

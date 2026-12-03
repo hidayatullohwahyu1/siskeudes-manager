@@ -59,6 +59,15 @@ public class BantuanView : UserControl
             "Jika file berisi kolom SEMULA dan MENJADI, aplikasi membuat dua skenario sehingga bisa langsung dibandingkan.",
             "Baris yang jumlahnya tidak sama dengan Volume × Harga Satuan ditampilkan untuk dicek, karena Siskeudes selalu memakai rumus tersebut.");
 
+        Bagian("Ekspor Excel APP APBDes",
+            "Laporan › Ekspor Excel APP APBDes: membuat buku kerja berisi BERANDA (dashboard & menu navigasi), Ringkasan APBDes, Tracking Triwulan (TW I–IV), satu lembar RAB per kegiatan, serta Pendapatan & Pembiayaan.",
+            "Pilih skenario SEMULA untuk format perubahan; tanpa pembanding, kolom SEMULA sama dengan MENJADI sehingga file siap dipakai saat perubahan APBDes.",
+            "Angka rekap memakai rumus Excel yang merujuk ke lembar RAB. Isi realisasi triwulan dan progres fisik pada sel berwarna kuning.");
+
+        Bagian("Referensi kode",
+            "Seluruh daftar kegiatan resmi (Bidang 1–5, ±300 kegiatan) sudah tersimpan di aplikasi dan otomatis tersedia untuk setiap tahun anggaran.",
+            "Kode tambahan dari APBDes yang diimpor juga ikut tersimpan. Lihat atau ubah di Parameter › Referensi.");
+
         Bagian("Cara mengisi tabel",
             "Pilih baris di tabel, isinya tampil lengkap di bawah tabel.",
             "Tambah (Insert) untuk data baru, Ubah (F2 atau klik dua kali) untuk mengubah, Hapus (Delete) untuk menghapus.",

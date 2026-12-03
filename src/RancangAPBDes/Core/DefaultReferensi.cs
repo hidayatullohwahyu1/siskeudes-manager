@@ -14,7 +14,7 @@ public static class DefaultReferensi
         foreach (var (k, n) in SubBidang) r.SubBidang.Add(new RefSubBidang { Kode = k, Nama = n });
         foreach (var (k, n) in SumberDana) r.SumberDana.Add(new RefSumberDana { Kode = k, Nama = n });
         foreach (var (k, n) in Rekening) r.Rekening.Add(new RefRekening { Kode = k, Nama = n });
-        foreach (var (k, n) in Kegiatan) r.Kegiatan.Add(new RefKegiatan { Kode = k, Nama = n });
+        foreach (var (k, n) in SemuaKegiatan) r.Kegiatan.Add(new RefKegiatan { Kode = k, Nama = n });
         foreach (var s in Satuan) r.Satuan.Add(new RefSatuan { Nama = s });
         IsiAturan(r);
         return r;
@@ -233,6 +233,14 @@ public static class DefaultReferensi
         ("5.3.00", "Penanganan Keadaan Mendesak"),
     };
 
+    /// <summary>
+    /// Kegiatan bawaan: nama dari APBDes yang sudah berjalan (sama dengan cetakan Siskeudes) didahulukan, lalu
+    /// dilengkapi seluruh daftar resmi. Diurutkan menurut kode.
+    /// </summary>
+    public static IEnumerable<(string Kode, string Nama)> SemuaKegiatan =>
+        Kegiatan.Concat(ReferensiKegiatanResmi.Kegiatan.Where(r => !Kegiatan.Any(k => k.Kode == r.Kode)))
+            .OrderBy(k => k.Kode, KodeComparer.Instance);
+
     static void IsiAturan(Referensi r)
     {
         r.Aturan.Add(new AturanBatas
@@ -267,8 +275,9 @@ public static class DefaultReferensi
             if (!r.SumberDana.Any(x => x.Kode == k)) { r.SumberDana.Add(new RefSumberDana { Kode = k, Nama = nm }); n++; }
         foreach (var (k, nm) in Rekening)
             if (!r.Rekening.Any(x => x.Kode == k)) { r.Rekening.Add(new RefRekening { Kode = k, Nama = nm }); n++; }
-        foreach (var (k, nm) in Kegiatan)
-            if (!r.Kegiatan.Any(x => x.Kode == k)) { r.Kegiatan.Add(new RefKegiatan { Kode = k, Nama = nm }); n++; }
+        var adaKeg = new HashSet<string>(r.Kegiatan.Select(x => x.Kode));
+        foreach (var (k, nm) in SemuaKegiatan)
+            if (adaKeg.Add(k)) { r.Kegiatan.Add(new RefKegiatan { Kode = k, Nama = nm }); n++; }
         foreach (var s in Satuan)
             if (!r.Satuan.Any(x => string.Equals(x.Nama, s, StringComparison.OrdinalIgnoreCase))) { r.Satuan.Add(new RefSatuan { Nama = s }); n++; }
         return n;

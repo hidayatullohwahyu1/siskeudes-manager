@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,6 +42,36 @@ public partial class App : Application
             catch (Exception ex) { sb.AppendLine("GALAT: " + ex); }
             File.WriteAllText(e.Args[iImpor + 1], sb.ToString());
             Shutdown(0);
+            return;
+        }
+
+        // --ekspor-app <data.apbdes> <folder>: ekspor APP APBDes untuk setiap skenario (Semula = skenario tahun sebelumnya
+        // atau skenario lain di tahun yang sama bila ada). Dipakai untuk memeriksa hasil dengan data nyata.
+        var iApp = Array.IndexOf(e.Args, "--ekspor-app");
+        if (iApp >= 0 && iApp + 2 < e.Args.Length)
+        {
+            AturBudaya();
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            base.OnStartup(e);
+            AppState.ModeUji = true;
+            int kode = 0;
+            try
+            {
+                var S = AppState.Instance;
+                if (!S.BukaFile(e.Args[iApp + 1])) throw new InvalidOperationException("File tidak terbuka");
+                Directory.CreateDirectory(e.Args[iApp + 2]);
+                foreach (var s in S.SemuaSkenario.ToList())
+                {
+                    S.PilihTahunDanSkenario(s.Tahun, s.Id);
+                    var nama = Views.UiBantu.NamaFileAman($"APP APBDES {s.Tahun} - {s.Nama}");
+                    EksporAppApbdes.Simpan(Path.Combine(e.Args[iApp + 2], nama + ".xlsx"), S.Desa, S.SkenarioAktif!, S.Data!);
+                    var lain = S.SemuaSkenario.FirstOrDefault(x => x.Tahun == s.Tahun && x.Id != s.Id && x.IsFinal);
+                    if (lain != null)
+                        EksporAppApbdes.Simpan(Path.Combine(e.Args[iApp + 2], "Perubahan " + nama + ".xlsx"), S.Desa, S.SkenarioAktif!, S.Data!, lain, S.MuatDataSkenarioLain(lain));
+                }
+            }
+            catch (Exception ex) { File.WriteAllText(Path.Combine(e.Args[iApp + 2], "galat.txt"), ex.ToString()); kode = 1; }
+            Shutdown(kode);
             return;
         }
 

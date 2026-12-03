@@ -246,12 +246,19 @@ public partial class MainWindow : Window
         }
     }
 
-    void EksporSiskeudes_Click(object sender, RoutedEventArgs e)
+    void EksporSiskeudes_Click(object sender, RoutedEventArgs e) => EksporSemulaMenjadi("RAB", "Excel format Siskeudes",
+        (path, semula, dSemula) => EksporSiskeudes.Simpan(path, S.Desa, S.SkenarioAktif!, S.Data!, semula, dSemula));
+
+    void EksporAppApbdes_Click(object sender, RoutedEventArgs e) => EksporSemulaMenjadi("APP APBDES", "Excel APP APBDes",
+        (path, semula, dSemula) => EksporAppApbdes.Simpan(path, S.Desa, S.SkenarioAktif!, S.Data!, semula, dSemula));
+
+    /// <summary>Pilih skenario SEMULA (opsional), pilih lokasi file, lalu jalankan ekspor.</summary>
+    void EksporSemulaMenjadi(string awalanFile, string jenis, Action<string, SkenarioInfo?, DataSkenario?> ekspor)
     {
         if (S.Data == null || S.SkenarioAktif == null) return;
         AkhiriIsian();
         S.SimpanSegera();
-        var pilihan = new List<PilihanKode> { new("", "–", "Tanpa pembanding (satu kolom anggaran)") };
+        var pilihan = new List<PilihanKode> { new("", "–", "Tanpa pembanding (SEMULA = MENJADI = skenario aktif)") };
         pilihan.AddRange(S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif))
             .Select(s => new PilihanKode(s.Id, s.Tahun.ToString(), $"Semula = {s.Nama}{(s.IsFinal ? " [POSTING]" : "")}")));
         var p = pilihan.Count == 1 ? pilihan[0] : DialogPilih.Tampil(this, "Format perubahan? Pilih skenario SEMULA (Menjadi = skenario aktif)", pilihan);
@@ -261,7 +268,7 @@ public partial class MainWindow : Window
         var dlg = new SaveFileDialog
         {
             Filter = "File Excel (*.xlsx)|*.xlsx",
-            FileName = UiBantu.NamaFileAman($"{(semula == null ? "RAB" : "Perubahan RAB")} {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}") + ".xlsx",
+            FileName = UiBantu.NamaFileAman($"{(semula == null ? awalanFile : "Perubahan " + awalanFile)} {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}") + ".xlsx",
             InitialDirectory = Folder.DokumenDefault,
             OverwritePrompt = true
         };
@@ -269,9 +276,9 @@ public partial class MainWindow : Window
         try
         {
             Mouse.OverrideCursor = Cursors.Wait;
-            EksporSiskeudes.Simpan(dlg.FileName, S.Desa, S.SkenarioAktif, S.Data, semula, dSemula);
+            ekspor(dlg.FileName, semula, dSemula);
             Mouse.OverrideCursor = null;
-            if (Pesan.Tanya("File Excel format Siskeudes berhasil dibuat:\n" + dlg.FileName + "\n\nBuka sekarang?")) UiBantu.BukaDenganWindows(dlg.FileName);
+            if (Pesan.Tanya($"File {jenis} berhasil dibuat:\n" + dlg.FileName + "\n\nBuka sekarang?")) UiBantu.BukaDenganWindows(dlg.FileName);
         }
         catch (Exception ex)
         {
