@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using RancangAPBDes.Core;
@@ -23,7 +23,7 @@ public class DialogImpor : Window
     public DialogImpor(ImporSiskeudes.Hasil hasil, int tahunAwal)
     {
         _hasil = hasil;
-        Title = "Impor APBDes dari Excel Siskeudes";
+        Title = "Impor APBDes dari Excel";
         FontFamily = (FontFamily)Application.Current.FindResource("FontUtama");
         FontSize = Huruf.Isi;
         Width = 760;

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -370,7 +370,7 @@ public partial class MainWindow : Window
         {
             Filter = "File Excel (*.xlsx)|*.xlsx",
             Multiselect = true,
-            Title = "Pilih file Excel APBDes dari Siskeudes (boleh beberapa: RAB, Pendapatan, Pembiayaan)"
+            Title = "Pilih file Excel APBDes: ekspor Siskeudes (RAB, Pendapatan, Pembiayaan) atau buku kerja APP APBDes"
         };
         if (dlg.ShowDialog(this) != true) return;
         ImporSiskeudes.Hasil h;

@@ -86,7 +86,9 @@ public static class ImporSiskeudes
         for (int r = 1; r <= Math.Min(barisAkhir, 40) && barisJudul < 0; r++)
         {
             var label = Teks(ws.Cell(r, 1)).ToUpperInvariant();
-            var nilai = Enumerable.Range(2, Math.Min(4, kolomAkhir)).Select(c => Teks(ws.Cell(r, c))).FirstOrDefault(t => t != "" && t != ":") ?? "";
+            // Nilai boleh di sel terpisah dari ":" atau digabung (": 1.4.01. Nama kegiatan").
+            var nilai = (Enumerable.Range(2, Math.Min(4, kolomAkhir)).Select(c => Teks(ws.Cell(r, c))).FirstOrDefault(t => t != "" && t != ":") ?? "")
+                .TrimStart(':', ' ', '\t').Trim();
             if (label == "KEGIATAN" && PolaKeg.Match(nilai) is { Success: true } m)
             {
                 kodeKeg = Batas.KodeKeg($"{m.Groups[1].Value}.{m.Groups[2].Value}.{m.Groups[3].Value}");
@@ -188,6 +190,7 @@ public static class ImporSiskeudes
             }
             string? rek = null;
             decimal total1 = 0, total2 = 0, totalBaca = 0;
+            var induk1 = new HashSet<string>(); // judul tingkat 1 yang sudah dijumlah (4, 5, 6)
 
             for (int r = barisData; r <= barisAkhir; r++)
             {
@@ -203,7 +206,10 @@ public static class ImporSiskeudes
                 {
                     var k = mr.Groups[1].Value;
                     var seg = k.Split('.').Length;
-                    if (seg == 1 && total1 == 0) total1 = Angka(ws.Cell(r, kol.Jumlah));
+                    // Total lembar = jumlah judul tingkat 1 (4. / 5. / 6.); bagian pembiayaan tanpa judul "6."
+                    // dijumlah dari 6.1 dan 6.2 (lembar gabungan Pendapatan & Pembiayaan).
+                    if (seg == 1 && induk1.Add(k)) total1 += Angka(ws.Cell(r, kol.Jumlah));
+                    else if (seg == 2 && k.StartsWith("6.") && !induk1.Contains("6")) total1 += Angka(ws.Cell(r, kol.Jumlah));
                     if (seg == 2) total2 += Angka(ws.Cell(r, kol.Jumlah));
                     if (!Lookup.AdaRekening(k) && uraian != "") hasil.RekeningBaru[k] = uraian;
                     if (seg == 4) rek = k;

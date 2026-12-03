@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using RancangAPBDes.Core;
@@ -55,7 +55,7 @@ public class BantuanView : UserControl
             "Klik dua kali sel bulan untuk mengisi, atau gunakan \"Bagi Rata 12 Bulan\". Kolom Belum Dijadwalkan harus 0 (hijau).");
 
         Bagian("Mulai dari APBDes yang sudah ada",
-            "File › Impor APBDes dari Excel Siskeudes: pilih file RAB per kegiatan, Rencana Anggaran Pendapatan, dan Rencana Anggaran Pembiayaan (boleh sekaligus).",
+            "File › Impor APBDes dari Excel: pilih file RAB per kegiatan, Rencana Anggaran Pendapatan, dan Rencana Anggaran Pembiayaan dari Siskeudes (boleh sekaligus), atau buku kerja APP APBDes.",
             "Jika file berisi kolom SEMULA dan MENJADI, aplikasi membuat dua skenario sehingga bisa langsung dibandingkan.",
             "Baris yang jumlahnya tidak sama dengan Volume × Harga Satuan ditampilkan untuk dicek, karena Siskeudes selalu memakai rumus tersebut.");
 
