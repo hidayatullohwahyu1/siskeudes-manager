@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -11,10 +11,14 @@ public class DialogPilih : Window
     readonly List<PilihanKode> _semua;
     readonly TextBox _cari = new() { Margin = new Thickness(0, 0, 0, 8) };
     readonly ListBox _daftar = new();
+    readonly TextBlock _kosong = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), FontWeight = FontWeights.SemiBold };
     PilihanKode? _hasil;
 
-    DialogPilih(string judul, IEnumerable<PilihanKode> pilihan)
+    readonly Func<Window, string, PilihanKode?>? _tambah;
+
+    DialogPilih(string judul, IEnumerable<PilihanKode> pilihan, string? labelTambah = null, Func<Window, string, PilihanKode?>? tambah = null)
     {
+        _tambah = tambah;
         _semua = pilihan.ToList();
         Title = judul;
         FontFamily = (FontFamily)Application.Current.FindResource("FontUtama");
@@ -42,8 +46,29 @@ public class DialogPilih : Window
         batal.Click += (_, _) => { if (IsLoaded) Close(); };
         bawah.Children.Add(ok);
         bawah.Children.Add(batal);
-        DockPanel.SetDock(bawah, Dock.Bottom);
-        akar.Children.Add(bawah);
+        var bawahDock = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+        bawah.Margin = new Thickness(0);
+        DockPanel.SetDock(bawah, Dock.Right);
+        bawahDock.Children.Add(bawah);
+        if (tambah != null)
+        {
+            var bTambah = new Button { Content = labelTambah ?? "+ Baru…", MinWidth = 130, HorizontalAlignment = HorizontalAlignment.Left,
+                ToolTip = "Kode yang dicari tidak ada? Tambahkan kode baru lalu langsung pilih" };
+            bTambah.Click += (_, _) =>
+            {
+                var q = _cari.Text.Trim();
+                var p = _tambah!(this, System.Text.RegularExpressions.Regex.IsMatch(q, @"^[\d.]+$") ? q : "");
+                if (p == null) return;
+                _hasil = p;
+                DialogResult = true;
+            };
+            bawahDock.Children.Add(bTambah);
+        }
+        DockPanel.SetDock(bawahDock, Dock.Bottom);
+        akar.Children.Add(bawahDock);
+        _kosong.Visibility = Visibility.Collapsed;
+        DockPanel.SetDock(_kosong, Dock.Bottom);
+        akar.Children.Add(_kosong);
 
         _daftar.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
         _daftar.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -96,12 +121,17 @@ public class DialogPilih : Window
 
     void Saring()
     {
-        var q = _cari.Text.Trim();
-        var hasil = string.IsNullOrEmpty(q)
+        var kata = _cari.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var hasil = kata.Length == 0
             ? _semua
-            : _semua.Where(p => p.Kode.Contains(q, StringComparison.OrdinalIgnoreCase) || p.Nama.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            : _semua.Where(p => kata.All(k => (p.Kode + " " + p.Nama).Contains(k, StringComparison.OrdinalIgnoreCase))).ToList();
         _daftar.ItemsSource = hasil;
         if (hasil.Count > 0) _daftar.SelectedIndex = 0;
+        _kosong.Text = hasil.Count == 0
+            ? (_tambah != null ? "Tidak ditemukan. Tekan tombol + Baru di kiri bawah untuk menambahkan kode baru." : "Tidak ditemukan. Coba kata lain.")
+            : "";
+        _kosong.Foreground = (Brush)Application.Current.FindResource("Merah");
+        _kosong.Visibility = hasil.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void Selesai()
@@ -111,10 +141,11 @@ public class DialogPilih : Window
         DialogResult = true;
     }
 
-    public static PilihanKode? Tampil(Window? pemilik, string judul, IEnumerable<PilihanKode> pilihan)
+    public static PilihanKode? Tampil(Window? pemilik, string judul, IEnumerable<PilihanKode> pilihan,
+        string? labelTambah = null, Func<Window, string, PilihanKode?>? tambah = null)
     {
         if (RancangAPBDes.Core.AppState.ModeUji) return null;
-        var d = new DialogPilih(judul, pilihan);
+        var d = new DialogPilih(judul, pilihan, labelTambah, tambah);
         if (pemilik != null && pemilik.IsLoaded) d.Owner = pemilik;
         return d.ShowDialog() == true ? d._hasil : null;
     }

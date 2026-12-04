@@ -366,6 +366,18 @@ public static class UjiOtomatis
         Cek(p.All(x => x.KeteranganDasar != null) && p.First(x => x.Teks.StartsWith("[" + CekRegulasi.Permendes)).KeteranganDasar!.Contains("13 November 2026")
             && p.First(x => x.Teks.StartsWith("[" + CekRegulasi.Pmk)).KeteranganDasar!.Contains("26 November 2026"),
             "Regulasi: keterangan saat kursor diarahkan menyebut tanggal ditetapkan (13 & 26 November 2026)");
+        // Rekening baru langsung dari RAB: validasi kode, induk yang hilang, format 2 digit.
+        var rf = AppState.SalinDalam(AppState.Instance.Referensi);
+        var tanpa = new Dictionary<string, string>();
+        Cek(RekeningBaru.Periksa(rf, "5", "4.1.1.01", "x", tanpa, out _, out _)!.Contains("diawali 5"), "Rekening baru: kode pendapatan ditolak di RAB");
+        Cek(RekeningBaru.Periksa(rf, "5", "5.2.1", "x", tanpa, out _, out _)!.Contains("4 tingkat"), "Rekening baru: kode 3 tingkat ditolak");
+        Cek(RekeningBaru.Periksa(rf, "5", "5.2.1.01", "x", tanpa, out _, out _)!.Contains("sudah ada"), "Rekening baru: kode yang sudah ada diarahkan untuk dipilih");
+        var ok1 = RekeningBaru.Periksa(rf, "5", "5.2.1.7", "Belanja Konsumsi Pilkades", tanpa, out var kd1, out var tb1);
+        Cek(ok1 == null && kd1 == "5.2.1.07" && tb1.Count == 1, $"Rekening baru: 5.2.1.7 → {kd1}, satu kode ditambah");
+        var induk = RekeningBaru.IndukHilang(rf, "5.2.98.01");
+        Cek(induk.SequenceEqual(new[] { "5.2.98" }) && RekeningBaru.Periksa(rf, "5", "5.2.98.01", "Uji", tanpa, out _, out _)!.Contains("Jenis 5.2.98"), "Rekening baru: induk Jenis yang belum ada wajib diberi nama");
+        var ok2 = RekeningBaru.Periksa(rf, "5", "5.2.98.01", "Uji objek", new Dictionary<string, string> { ["5.2.98"] = "Jenis uji" }, out _, out var tb2);
+        Cek(ok2 == null && tb2.Select(x => x.Kode).SequenceEqual(new[] { "5.2.98", "5.2.98.01" }), "Rekening baru: induk + rincian ditambahkan bersama");
         Cek(TentangWindow.Versi.StartsWith("1.") && TentangWindow.TanggalBuild != null && TentangWindow.Pengembang.StartsWith("Wahyu"), $"Tentang: versi {TentangWindow.Versi}, tanggal build {TentangWindow.TanggalBuild:dd-MM-yyyy}");
 
         // Data patuh: Siltap dari ADD, PKTD upah 40%, kantor tanpa Dana Desa → tidak ada catatan regulasi.
@@ -949,6 +961,11 @@ public static class UjiOtomatis
             kp.Width = 720; kp.Height = 420; Tunggu();
             AuditTampilan.Periksa(kp, "kegiatan per pelaksana (kecil)");
             kp.Close();
+            var rb = new DialogRekeningBaru("5", "RAB", "5.2.98.01") { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            rb.Show(); Tunggu();
+            Render(rb, Path.Combine(folder, "rekening_baru.png"));
+            AuditTampilan.Periksa(rb, "rekening baru");
+            rb.Close();
             var sj = new SejarahWindow { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
             sj.Show(); Tunggu();
             Render(sj, Path.Combine(folder, "sejarah.png"));

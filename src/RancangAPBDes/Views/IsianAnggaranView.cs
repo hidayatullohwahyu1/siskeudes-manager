@@ -573,7 +573,8 @@ public class IsianAnggaranView : UserControl
             AksiCetak = () => BukaLaporan?.Invoke(laporan),
             AksiTambah = () =>
             {
-                var p = DialogPilih.Tampil(Window.GetWindow(this), $"Pilih Rekening {judulRek}", PilihanRekening(null));
+                var p = DialogPilih.Tampil(Window.GetWindow(this), $"Pilih Rekening {judulRek}", PilihanRekening(null),
+                    "+ Rekening Baru…", (w, q) => DialogRekeningBaru.Tampil(w, awalan, judulRek, q));
                 if (p == null) return;
                 tertunda = p.Nilai;
                 rek = p.Nilai;
@@ -586,7 +587,8 @@ public class IsianAnggaranView : UserControl
             {
                 if (hRek.Terpilih is not BarisKelompok b) return;
                 var lama = Kode(b);
-                var p = DialogPilih.Tampil(Window.GetWindow(this), $"Ganti rekening {lama}. menjadi…", PilihanRekening(lama));
+                var p = DialogPilih.Tampil(Window.GetWindow(this), $"Ganti rekening {lama}. menjadi…", PilihanRekening(lama),
+                    "+ Rekening Baru…", (w, q) => DialogRekeningBaru.Tampil(w, awalan, judulRek, q));
                 if (p == null) return;
                 var list = daftar();
                 if (list == null) return;

@@ -238,6 +238,7 @@ public class BantuanView : UserControl
             ("4. Pembiayaan 1", "Penerimaan pembiayaan, mis. SiLPA."),
             ("5. Pembiayaan 2", "Pengeluaran pembiayaan, mis. penyertaan modal BUMDes."));
         Tips(sp, "satu kegiatan boleh memakai beberapa sumber dana: buat satu paket per sumber dana, atau pilih sumber dana per baris RAB Rinci.");
+        Tips(sp, "kode rekening tidak ada di daftar saat menambah RAB/RAP? Di jendela pilih rekening tekan **+ Rekening Baru…** (kiri bawah), isi kode 4 tingkat dan namanya, lalu **Simpan & Pilih**. Kode tersimpan permanen di Parameter.");
     }
 
     static void MengisiTabel(StackPanel sp)

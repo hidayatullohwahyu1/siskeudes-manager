@@ -12,7 +12,7 @@
     <Product>Siskeudes Manager Merden</Product>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Description>Simulasi perencanaan dan anggaran desa untuk musyawarah</Description>
-    <Version>1.26.0</Version>
+    <Version>1.27.0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>id;en</SatelliteResourceLanguages>
   </PropertyGroup>
