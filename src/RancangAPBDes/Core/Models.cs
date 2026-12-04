@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace RancangAPBDes.Core;
 
@@ -339,6 +339,11 @@ public class Perangkat : Model
     public string Nama { get => _nama; set => Set(ref _nama, value ?? ""); }
     string _jabatan = "";
     public string Jabatan { get => _jabatan; set => Set(ref _jabatan, value ?? ""); }
+
+    // Ringkasan tampilan (tidak disimpan): diisi dari skenario aktif.
+    int _jmlKeg; decimal _pagu;
+    [JsonIgnore] public int JumlahKegiatan { get => _jmlKeg; set { _jmlKeg = value; OnPropertyChanged(); } }
+    [JsonIgnore] public decimal Pagu { get => _pagu; set { _pagu = value; OnPropertyChanged(); } }
 }
 
 public class DataDesa : Model

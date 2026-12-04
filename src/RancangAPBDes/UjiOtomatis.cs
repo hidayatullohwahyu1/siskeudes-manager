@@ -240,6 +240,12 @@ public static class UjiOtomatis
                 $"Penggunaan {bsd.Kode}: pagu {pg.Pagu:#,0}, dipakai {pg.Dipakai:#,0} di {pg.PerKegiatan.Count} kegiatan/pos = Beranda");
         }
         Cek(Laporan.Buat(Laporan.PerSumberDana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerSumberDana);
+        // Kegiatan per pelaksana: setiap kegiatan tepat masuk satu pelaksana (atau "belum diisi").
+        var namaPka = KegiatanPelaksana.SemuaNama(d, S.Desa);
+        var jmlPka = namaPka.Sum(n => KegiatanPelaksana.Daftar(d, n).Count);
+        Cek(jmlPka == d.Kegiatan.Count && namaPka.Sum(n => KegiatanPelaksana.Daftar(d, n).Sum(k => k.Total)) == d.Kegiatan.Sum(k => k.Total),
+            $"Kegiatan per pelaksana: {namaPka.Count} pelaksana, {jmlPka} kegiatan = semua kegiatan");
+        Cek(Laporan.Buat(Laporan.PerPelaksana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerPelaksana);
 
         // Daftar kode referensi: ekspor Excel bisa diimpor kembali, dan bisa dicetak.
         var fRef = Path.Combine(folder, "daftar_kode.xlsx");
@@ -744,6 +750,17 @@ public static class UjiOtomatis
             ps.Width = 720; ps.Height = 460; Tunggu();
             AuditTampilan.Periksa(ps, "penggunaan sumber dana (kecil)");
             ps.Close();
+            var namaPka = S.Data.Kegiatan.Select(k => k.Pelaksana).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+            var kp = new KegiatanPelaksanaWindow(namaPka) { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            kp.Show();
+            Tunggu();
+            Render(kp, Path.Combine(folder, "kegiatan_pelaksana.png"));
+            AuditTampilan.Periksa(kp, "kegiatan per pelaksana");
+            Cek(namaPka == null || (kp.NamaTerpilih == namaPka.Trim() && kp.JumlahTampil == KegiatanPelaksana.Daftar(S.Data, namaPka).Count),
+                $"Jendela Kegiatan per Pelaksana {kp.NamaTerpilih}: {kp.JumlahTampil} kegiatan");
+            kp.Width = 720; kp.Height = 420; Tunggu();
+            AuditTampilan.Periksa(kp, "kegiatan per pelaksana (kecil)");
+            kp.Close();
         }
         w.Close();
     }

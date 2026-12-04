@@ -35,7 +35,7 @@ public class BantuanView : UserControl
             "Bekerja penuh tanpa internet. Semua perubahan tersimpan otomatis.");
 
         Bagian("Urutan kerja (sama seperti Siskeudes)",
-            "1. Data Entri › Data Umum Desa: nama desa, kepala desa, dan daftar Pelaksana Kegiatan (PKA).",
+            "1. Data Entri › Data Umum Desa: nama desa, kepala desa, dan daftar Pelaksana Kegiatan (PKA). Tabel pelaksana menampilkan jumlah kegiatan & pagu tiap orang; klik dua kali nama untuk melihat kegiatannya (juga lewat Laporan › Kegiatan per Pelaksana).",
             "2. Data Entri › Penganggaran › Isian Data Anggaran (F3):",
             "    • Kegiatan: Bidang › Sub Bidang › Kegiatan › Paket Kegiatan.",
             "    • Pendapatan: RAP (pilih rekening) › RAP Rinci (uraian, volume, satuan, harga, sumber dana).",

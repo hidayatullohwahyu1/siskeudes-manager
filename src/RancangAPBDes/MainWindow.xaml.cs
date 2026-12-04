@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         TerapkanZoom(S.Pengaturan.Zoom);
         IsianAnggaranView.BukaLaporan = j => BukaPratinjau(j);
+        DataDesaView.BukaKegiatanPelaksana = n => BukaKegiatanPelaksana(n);
         RingkasanView.Perintah = p =>
         {
             switch (p)
@@ -355,6 +356,19 @@ public partial class MainWindow : Window
     void Cetak_Click(object sender, RoutedEventArgs e) => BukaPratinjau(null);
 
     void PenggunaanSd_Click(object sender, RoutedEventArgs e) => BukaPenggunaanSd(null);
+
+    void KegiatanPelaksana_Click(object sender, RoutedEventArgs e) => BukaKegiatanPelaksana(null);
+
+    /// <summary>Jendela Kegiatan per Pelaksana (PKA).</summary>
+    void BukaKegiatanPelaksana(string? nama)
+    {
+        if (S.Data == null || S.SkenarioAktif == null) return;
+        AkhiriIsian();
+        if (AppState.ModeUji) return;
+        var w = new KegiatanPelaksanaWindow(nama) { Owner = this };
+        w.BukaKegiatan = k => ((IsianAnggaranView)Buka("isian")).BukaKegiatanCari(k);
+        w.ShowDialog();
+    }
 
     void ChipSd_Klik(object sender, MouseButtonEventArgs e)
     {

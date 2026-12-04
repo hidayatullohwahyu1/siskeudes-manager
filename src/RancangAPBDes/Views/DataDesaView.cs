@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using RancangAPBDes.Core;
 
 namespace RancangAPBDes.Views;
@@ -42,8 +42,8 @@ public class DataDesaView : UserControl
             Daftar = () => S.Desa.Perangkat,
             Tampilan = () =>
             {
-                var list = S.Desa.Perangkat.ToList();
-                return list;
+                KegiatanPelaksana.IsiRingkasan(S.Desa, S.Data);
+                return S.Desa.Perangkat.ToList();
             },
             BuatBaru = () => new Perangkat(),
             Kunci = o => ((Perangkat)o).Nama + "|" + ((Perangkat)o).Jabatan,
@@ -51,7 +51,13 @@ public class DataDesaView : UserControl
             SetelahSimpan = _ => S.PerbaruiPelaksana()
         };
         _pka.Kolom.Add(new Kolom { Judul = "Nama", Path = "Nama", MinLebar = 200 });
-        _pka.Kolom.Add(new Kolom { Judul = "Jabatan", Path = "Jabatan", MinLebar = 200 });
+        _pka.Kolom.Add(new Kolom { Judul = "Jabatan", Path = "Jabatan", MinLebar = 160 });
+        _pka.Kolom.Add(new Kolom { Judul = "Jml Kegiatan", Path = "JumlahKegiatan", Lebar = 105, Angka = true, Format = "0" });
+        _pka.Kolom.Add(new Kolom { Judul = "Pagu Kegiatan (Rp)", Path = "Pagu", Lebar = 160, Angka = true, Tebal = true, Format = "#,##0" });
+        _pka.TambahTombol("Kegiatan ›", () =>
+        {
+            if (_pka.Terpilih is Perangkat p) BukaKegiatanPelaksana?.Invoke(p.Nama);
+        }, butuhUbah: false, butuhPilih: true, tip: "Lihat kegiatan yang dipegang pelaksana ini (skenario aktif)");
         _pka.Isian.Add(new Isian { Label = "Nama", Path = "Nama", Wajib = true });
         _pka.Isian.Add(new Isian { Label = "Jabatan", Path = "Jabatan", Wajib = true });
 
@@ -75,4 +81,7 @@ public class DataDesaView : UserControl
     }
 
     public void BukaTab(int i) => _nav.SelectedIndex = i;
+
+    /// <summary>Membuka jendela Kegiatan per Pelaksana (diisi oleh jendela utama).</summary>
+    public static Action<string>? BukaKegiatanPelaksana { get; set; }
 }

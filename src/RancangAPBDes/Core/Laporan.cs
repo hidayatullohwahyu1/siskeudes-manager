@@ -20,9 +20,10 @@ public static class Laporan
     public const string Lampiran1b = "Lampiran 1b – APBDes per Jenis Belanja";
     public const string Lampiran1c = "Lampiran 1c – Penjabaran APBDes";
     public const string PerSumberDana = "Penggunaan per Sumber Dana";
+    public const string PerPelaksana = "Kegiatan per Pelaksana (PKA)";
     public const string DaftarRekening = "Daftar Kode Rekening APB Desa";
     public const string DaftarKegiatan = "Daftar Bidang, Sub Bidang dan Kegiatan";
-    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, PerSumberDana, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
+    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, PerSumberDana, PerPelaksana, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
 
     static readonly Brush Garis = new SolidColorBrush(Color.FromRgb(0x88, 0x92, 0xA0));
     static readonly Brush LatarKepala = new SolidColorBrush(Color.FromRgb(0xE3, 0xE9, 0xF1));
@@ -76,6 +77,7 @@ public static class Laporan
             case Rkp: IsiRkp(doc, AppState.Instance.Perencanaan, info.Tahun); TandaTangan(doc, desa); break;
             case Rak: IsiRak(doc, data); TandaTangan(doc, desa); break;
             case PerSumberDana: IsiPerSumberDana(doc, data); TandaTangan(doc, desa); break;
+            case PerPelaksana: IsiPerPelaksana(doc, desa, data); TandaTangan(doc, desa); break;
             default: IsiRingkasan(doc, desa, data, hasil); break;
         }
         return doc;
@@ -143,6 +145,31 @@ public static class Laporan
     }
 
     static string Rp(decimal v) => Kalkulasi.Rp(v);
+
+    static void IsiPerPelaksana(FlowDocument doc, DataDesa desa, DataSkenario d)
+    {
+        var nama = KegiatanPelaksana.SemuaNama(d, desa);
+        if (d.Kegiatan.Count == 0) { doc.Blocks.Add(Teks("Belum ada kegiatan.")); return; }
+        var r = new Tabel(new[] { 4.0, 1.4, 2.4 }, new[] { "Pelaksana (PKA)", "Jml Kegiatan", "Pagu (Rp)" }, new[] { false, true, true });
+        foreach (var n in nama)
+        {
+            var list = KegiatanPelaksana.Daftar(d, n);
+            r.Tambah(n, list.Count.ToString(), N0(list.Sum(k => k.Total)));
+        }
+        r.Tebal("JUMLAH", d.Kegiatan.Count.ToString(), N0(d.Kegiatan.Sum(k => k.Total)));
+        doc.Blocks.Add(Judul("Ringkasan"));
+        doc.Blocks.Add(r.T);
+        foreach (var n in nama)
+        {
+            var list = KegiatanPelaksana.Daftar(d, n);
+            if (list.Count == 0) continue;
+            doc.Blocks.Add(Judul($"{n} – {list.Count} kegiatan, {Rp(list.Sum(k => k.Total))}"));
+            var t = new Tabel(new[] { 1.1, 5.0, 1.6, 2.0 }, new[] { "Kode", "Kegiatan", "Sumber Dana", "Pagu (Rp)" }, new[] { false, false, false, true });
+            foreach (var k in list) t.Tambah(k.Kode, k.Nama, k.KodeSumberDana, N0(k.Total));
+            t.Tebal("", "JUMLAH", "", N0(list.Sum(k => k.Total)));
+            doc.Blocks.Add(t.T);
+        }
+    }
 
     // ------------------------------------------------------------ daftar referensi kode
 

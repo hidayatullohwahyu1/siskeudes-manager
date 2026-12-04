@@ -78,6 +78,7 @@
                     <MenuItem Header="Ringkasan APBDes (Beranda)" Click="Beranda_Click"/>
                     <MenuItem Header="Pratinjau &amp; Cetak Laporan…" Click="Cetak_Click" InputGestureText="Ctrl+P"/>
                     <MenuItem Header="Penggunaan Sumber Dana (PAD, DDS, ADD, …)…" Click="PenggunaanSd_Click"/>
+                    <MenuItem Header="Kegiatan per Pelaksana (PKA)…" Click="KegiatanPelaksana_Click"/>
                     <MenuItem Header="Ekspor ke Excel…" Click="Ekspor_Click"/>
                     <MenuItem Header="Ekspor Excel Format Siskeudes (RAB per Kegiatan)…" Click="EksporSiskeudes_Click"/>
                     <MenuItem Header="Ekspor Excel APP APBDes (Beranda, Ringkasan, Tracking Triwulan, RAB)…" Click="EksporAppApbdes_Click"/>
