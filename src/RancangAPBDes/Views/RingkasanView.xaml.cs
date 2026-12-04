@@ -16,6 +16,9 @@ public partial class RingkasanView : UserControl
         UiBantu.TeruskanRoda(TabelSd);
         UiBantu.TeruskanRoda(TabelBidang);
         UiBantu.TeruskanRoda(TabelAturan);
+        UiBantu.TeruskanRoda(TabelPerubahan);
+        UiBantu.TeruskanRoda(TabelSdPerubahan);
+        UiBantu.TeruskanRoda(TabelKegPerubahan);
         Loaded += (_, _) =>
         {
             S.HasilBerubah += Segarkan;
@@ -154,6 +157,7 @@ public partial class RingkasanView : UserControl
         PanelKartu.Children.Add(Kartu(sisa < 0 ? "KEKURANGAN DANA" : sisa == 0 ? "Anggaran Seimbang" : "Belum Dialokasikan",
             Math.Abs(sisa), sisa < 0 ? "belanja melebihi dana" : "sisa lebih (SiLPA berjalan)", sisa < 0 ? "Merah" : sisa == 0 ? "Hijau" : null));
 
+        IsiPerubahan();
         TabelSd.ItemsSource = h.PerSumberDana;
         TabelBidang.ItemsSource = h.PerBidang;
         TabelAturan.ItemsSource = h.Aturan;
@@ -163,6 +167,37 @@ public partial class RingkasanView : UserControl
         DaftarPeringatan.ItemsSource = h.Peringatan.Take(MaksPeringatan).ToList();
         TxtAman.Visibility = h.Peringatan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         TxtLebih.Text = h.Peringatan.Count > MaksPeringatan ? $"… dan {h.Peringatan.Count - MaksPeringatan} catatan lainnya." : "";
+    }
+
+    // Data Semula dibaca dari file sekali saja selama skenario Semula tidak berubah.
+    string _kunciSemula = "";
+    DataSkenario? _dataSemula;
+
+    void IsiPerubahan()
+    {
+        var semula = S.InfoSemula;
+        if (semula == null || S.Data == null)
+        {
+            PanelPerubahan.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var kunci = semula.Id + "|" + semula.Diubah.Ticks;
+        if (kunci != _kunciSemula) { _dataSemula = S.MuatDataSkenarioLain(semula); _kunciSemula = kunci; }
+        if (_dataSemula == null) { PanelPerubahan.Visibility = Visibility.Collapsed; return; }
+
+        var hp = PerubahanApbdes.Hitung(_dataSemula, S.Data, S.Referensi);
+        PanelPerubahan.Visibility = Visibility.Visible;
+        TxtJudulPerubahan.Text = $"Perubahan terhadap APBDes Semula: {semula.Nama}";
+        TxtPenjelasan.Text = hp.Penjelasan;
+        BdPenjelasan.BorderBrush = (Brush)FindResource(hp.SisaMenjadi < 0 ? "Merah" : "Primer");
+        TxtPenjelasan.Foreground = (Brush)FindResource(hp.SisaMenjadi < 0 ? "Merah" : "TeksUtama");
+        TabelPerubahan.ItemsSource = hp.Ringkas;
+        TabelSdPerubahan.ItemsSource = hp.SumberDana;
+        TabelKegPerubahan.ItemsSource = hp.Kegiatan;
+        TabelKegPerubahan.Visibility = hp.Kegiatan.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        TxtKegTetap.Visibility = hp.Kegiatan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        TxtJudulKegBerubah.Text = hp.Kegiatan.Count == 0 ? "Kegiatan baru dan kegiatan yang berubah"
+            : $"Kegiatan baru dan kegiatan yang berubah ({hp.Kegiatan.Count(k => k.Status == "Baru")} baru, {hp.Kegiatan.Count(k => k.Status != "Baru")} berubah)";
     }
 
     Border Kartu(string judul, decimal nilai, string? ket, string? warna = null)

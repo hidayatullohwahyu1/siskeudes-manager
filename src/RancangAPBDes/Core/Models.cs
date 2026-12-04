@@ -250,6 +250,10 @@ public class DataSkenario : Model
     string _catatan = "";
     public string Catatan { get => _catatan; set => Set(ref _catatan, value ?? ""); }
 
+    string _semulaId = "";
+    /// <summary>Untuk Perubahan APBDes: Id skenario APBDes Semula (yang diubah). Kosong bila bukan perubahan.</summary>
+    public string SemulaId { get => _semulaId; set => Set(ref _semulaId, value ?? ""); }
+
     // ---- Peraturan APBDes (Data Entri › Penganggaran › Peraturan APBDes)
     string _noPerdes = "", _tglPerdes = "", _noPerkades = "", _tglPerkades = "";
     public string NomorPerdes { get => _noPerdes; set => Set(ref _noPerdes, value ?? ""); }

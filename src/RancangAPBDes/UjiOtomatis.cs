@@ -90,6 +90,7 @@ public static class UjiOtomatis
             UjiPerencanaanDanKas(S);
             UjiEksporBolakBalik(folder, S);
             UjiTahunBaru(S);
+            UjiPerubahan(S);
 
             // File rusak / bukan data
             var palsu = Path.Combine(folder, "palsu.apbdes");
@@ -212,6 +213,43 @@ public static class UjiOtomatis
 
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
+    }
+
+    /// <summary>Perubahan APBDes di tengah tahun: kegiatan baru karena regulasi, dihitung otomatis terhadap Semula.</summary>
+    static void UjiPerubahan(AppState S)
+    {
+        var semula = S.SkenarioAktif!;
+        var dSemula = S.Data!;
+        var belanjaAwal = dSemula.Kegiatan.Sum(k => k.Total);
+        var pdptAwal = dSemula.Pendapatan.Sum(r => r.Jumlah);
+        var info = S.BuatSkenarioDari($"Perubahan APBDes {semula.Tahun}", semula.Tahun, PerubahanApbdes.BuatDari(dSemula, semula.Id), pilih: true);
+        Cek(info != null && ReferenceEquals(S.InfoSemula, semula) && S.Data!.SemulaId == semula.Id, "Perubahan APBDes: skenario dibuat dan tertaut ke Semula");
+        var d = S.Data!;
+        Cek(PerubahanApbdes.Hitung(dSemula, d, S.Referensi).Kegiatan.Count == 0, "Perubahan APBDes: tanpa perubahan, tidak ada kegiatan berubah");
+
+        // Regulasi baru: tambahan Dana Desa 30 juta untuk kegiatan baru 5.3.01 (BLT) dan rekening baru di kegiatan lama.
+        d.Pendapatan.Add(new RincianAnggaran { KodeRekening = "4.2.1.01", Uraian = "Tambahan Dana Desa (regulasi baru)", Volume = 1, Satuan = "paket", HargaSatuan = 30_000_000, SumberDana = "DDS" });
+        var baru = new Kegiatan { KodeSubBidang = "5.3", NoUrut = 1, Nama = "Penanganan Keadaan Mendesak", Waktu = "3 Bulan" };
+        var pk = new Paket { Nama = "BLT Dana Desa tambahan", SumberDana = "DDS" };
+        pk.Rincian.Add(new RincianAnggaran { KodeRekening = "5.4.1.01", Uraian = "BLT tambahan", Volume = 25, Satuan = "KK", HargaSatuan = 900_000, SumberDana = "DDS" });
+        baru.Paket.Add(pk);
+        d.Kegiatan.Add(baru);
+        var lama = d.Kegiatan.First(k => k.Kode != baru.Kode && k.Paket.Count > 0);
+        lama.Paket[0].Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.1.99", Uraian = "Perlengkapan sesuai kebijakan baru", Volume = 5, Satuan = "unit", HargaSatuan = 1_000_000, SumberDana = "DDS" });
+        S.Hitung();
+
+        var hp = PerubahanApbdes.Hitung(dSemula, d, S.Referensi);
+        var kb = hp.Kegiatan.FirstOrDefault(k => k.Kode == "5.3.01");
+        var kl = hp.Kegiatan.FirstOrDefault(k => k.Kode == lama.Kode);
+        Cek(kb != null && kb.Status == "Baru" && kb.Menjadi == 22_500_000, "Perubahan APBDes: kegiatan baru 5.3.01 terdeteksi Rp 22.500.000");
+        Cek(kl != null && kl.Status == "Bertambah" && kl.Selisih == 5_000_000 && kl.RekeningBaru.Contains("5.2.1.99"), $"Perubahan APBDes: {lama.Kode} bertambah 5.000.000 dengan rekening baru 5.2.1.99");
+        Cek(hp.BelanjaBertambah == 27_500_000 && hp.SelisihPendapatan == 30_000_000
+            && hp.Ringkas.First(r => r.Uraian == "Belanja").Selisih == 27_500_000 && d.Kegiatan.Sum(k => k.Total) == belanjaAwal + 27_500_000,
+            "Perubahan APBDes: belanja +27,5 jt, pendapatan +30 jt dihitung otomatis");
+        var dds = hp.SumberDana.First(x => x.Kode == "DDS");
+        Cek(dds.TambahPagu == 30_000_000 && dds.TambahBelanja == 27_500_000, "Perubahan APBDes: kecukupan Dana Desa per sumber dana");
+        Cek(hp.Penjelasan.Contains("Belanja bertambah"), "Perubahan APBDes: penjelasan otomatis — " + hp.Penjelasan);
+        Cek(S.MuatDataSkenarioLain(semula)!.Pendapatan.Sum(r => r.Jumlah) == pdptAwal, "Perubahan APBDes: APBDes Semula tidak ikut berubah");
     }
 
     /// <summary>Buat APBDes tahun baru dengan hanya kode rekening terpilih.</summary>

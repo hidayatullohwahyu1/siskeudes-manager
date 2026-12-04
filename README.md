@@ -9,6 +9,9 @@ sebelum data diinput dan di-posting di Siskeudes resmi.
 - Laporan cetak/PDF dan ekspor Excel, termasuk daftar siap input ke Siskeudes.
 - Ekspor buku kerja "APP APBDes": BERANDA (dashboard + menu navigasi), Ringkasan, Tracking Triwulan, RAB per kegiatan
   (Semula/Menjadi/Realisasi), Pendapatan & Pembiayaan — rekap memakai rumus Excel.
+- Perubahan APBDes di tengah tahun yang tertaut ke APBDes Semula: Beranda menghitung otomatis Semula/Menjadi,
+  kegiatan baru/berubah, dan kecukupan dana per sumber dana.
+- APBDes tahun baru dengan memilih kode rekening yang dibawa.
 - Referensi kegiatan resmi lengkap (±300 kode Bidang 1–5) tersimpan di aplikasi untuk setiap tahun anggaran.
 - Tidak mencakup penatausahaan (SPP, pencairan, dll.) dan pembukuan — itu tetap di Siskeudes.
 

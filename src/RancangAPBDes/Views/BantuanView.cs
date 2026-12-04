@@ -59,6 +59,12 @@ public class BantuanView : UserControl
             "Jika file berisi kolom SEMULA dan MENJADI, aplikasi membuat dua skenario sehingga bisa langsung dibandingkan.",
             "Baris yang jumlahnya tidak sama dengan Volume × Harga Satuan ditampilkan untuk dicek, karena Siskeudes selalu memakai rumus tersebut.");
 
+        Bagian("Perubahan APBDes di tengah tahun (regulasi/kebijakan baru)",
+            "Pilih APBDes yang sudah diposting, lalu Simulasi › Buat Perubahan APBDes. Seluruh isi disalin ke skenario Perubahan yang tertaut ke APBDes Semula; Semula tetap utuh.",
+            "Tambahkan kegiatan baru di Isian Data Anggaran (kode kegiatan resmi tersedia lewat tombol …) dan isi RAB dengan kode rekening yang diperlukan; ubah pendapatan/pembiayaan bila ada tambahan dana.",
+            "Beranda otomatis menghitung Semula – Menjadi – Bertambah/(Berkurang), daftar kegiatan baru/berubah beserta rekening barunya, kecukupan dana per sumber dana, dan apakah APBDes Perubahan masih seimbang.",
+            "Skenario hasil impor Semula/Menjadi otomatis tertaut. Untuk skenario lain gunakan Simulasi › Tautkan ke APBDes Semula. Laporan Perubahan dan ekspor Excel otomatis memakai Semula yang tertaut.");
+
         Bagian("Membuat APBDes tahun baru",
             "Pilih skenario tahun berjalan (mis. APBDes yang sudah diposting), lalu Simulasi › Buat APBDes Tahun Baru.",
             "Centang kode rekening yang tetap direncanakan: pendapatan, rekening belanja per kegiatan (mis. 5.1.1.01 Siltap), dan pembiayaan. Kegiatan ikut terbawa bila ada rekening belanjanya yang dicentang.",

@@ -14,6 +14,82 @@
             <TextBlock Text="Posisi Anggaran" Style="{StaticResource SubJudul}" Margin="0,4,0,6"/>
             <WrapPanel x:Name="PanelKartu"/>
 
+            <!-- Perubahan APBDes: tampil bila skenario aktif ditautkan ke APBDes Semula -->
+            <StackPanel x:Name="PanelPerubahan" Visibility="Collapsed">
+                <TextBlock x:Name="TxtJudulPerubahan" Style="{StaticResource SubJudul}" Text="Perubahan terhadap APBDes Semula"/>
+                <Border x:Name="BdPenjelasan" BorderThickness="4,0,0,0" BorderBrush="{StaticResource Primer}" Background="White" Padding="10,6" Margin="0,0,0,8">
+                    <TextBlock x:Name="TxtPenjelasan" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                </Border>
+                <DataGrid x:Name="TabelPerubahan" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Uraian" Binding="{Binding Uraian}" Width="2*" MinWidth="220">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SelTeks}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Tebal}" Value="True">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Semula (Rp)" Binding="{Binding Semula, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="130" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Menjadi (Rp)" Binding="{Binding Menjadi, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="130" ElementStyle="{StaticResource SelAngkaTebal}"/>
+                        <DataGridTextColumn Header="Bertambah / (Berkurang)" Binding="{Binding Selisih, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="170" ElementStyle="{StaticResource SelAngka}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="Kecukupan dana per sumber dana setelah perubahan" Style="{StaticResource SubJudul}"/>
+                <DataGrid x:Name="TabelSdPerubahan" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Sumber Dana" Binding="{Binding Kode}" Width="110" MinWidth="110" ElementStyle="{StaticResource SelTeks}" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Pagu Semula" Binding="{Binding PaguSemula, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="120" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Pagu Menjadi" Binding="{Binding PaguMenjadi, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="120" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Tambahan Pagu" Binding="{Binding TambahPagu, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="120" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Tambahan Belanja" Binding="{Binding TambahBelanja, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="130" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Sisa Menjadi" Binding="{Binding SisaMenjadi, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SelAngkaTebal}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Kurang}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource Merah}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock x:Name="TxtJudulKegBerubah" Text="Kegiatan baru dan kegiatan yang berubah" Style="{StaticResource SubJudul}"/>
+                <TextBlock x:Name="TxtKegTetap" Style="{StaticResource TeksRedup}" Text="Belum ada kegiatan yang ditambah atau diubah." Visibility="Collapsed"/>
+                <DataGrid x:Name="TabelKegPerubahan" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Kode" Binding="{Binding Kode}" Width="80" MinWidth="80" ElementStyle="{StaticResource SelTeks}" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Kegiatan" Binding="{Binding Nama}" Width="3*" MinWidth="200" ElementStyle="{StaticResource SelTeks}"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="105" MinWidth="105">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SelTeks}">
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="Baru">
+                                            <Setter Property="Foreground" Value="{StaticResource Hijau}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Dihapus">
+                                            <Setter Property="Foreground" Value="{StaticResource Merah}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Semula (Rp)" Binding="{Binding Semula, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="115" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Menjadi (Rp)" Binding="{Binding Menjadi, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="115" ElementStyle="{StaticResource SelAngkaTebal}"/>
+                        <DataGridTextColumn Header="Bertambah / (Berkurang)" Binding="{Binding Selisih, StringFormat={}{0:#,##0;(#,##0);-}}" Width="*" MinWidth="150" ElementStyle="{StaticResource SelAngka}"/>
+                        <DataGridTextColumn Header="Rekening Baru" Binding="{Binding RekeningBaru}" Width="*" MinWidth="120" ElementStyle="{StaticResource SelTeks}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+
             <TextBlock Text="Dana per Sumber Dana" Style="{StaticResource SubJudul}"/>
             <TextBlock Style="{StaticResource TeksRedup}" Margin="0,0,0,6"
                        Text="Pagu = pendapatan + penerimaan pembiayaan. Dipakai = belanja + pengeluaran pembiayaan. Sisa merah berarti belanja melebihi dana yang tersedia."/>

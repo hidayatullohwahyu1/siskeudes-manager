@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using RancangAPBDes.Core;
@@ -28,7 +28,7 @@ public partial class BandingView : UserControl
         {
             if (CmbB.SelectedItem == null) CmbB.SelectedItem = S.SkenarioAktif;
             if (CmbA.SelectedItem == null)
-                CmbA.SelectedItem = S.SemuaSkenario.Where(s => s != S.SkenarioAktif)
+                CmbA.SelectedItem = S.InfoSemula ?? S.SemuaSkenario.Where(s => s != S.SkenarioAktif)
                     .OrderBy(s => Math.Abs(s.Tahun - (S.SkenarioAktif?.Tahun ?? 0))).FirstOrDefault() ?? S.SkenarioAktif;
         };
     }

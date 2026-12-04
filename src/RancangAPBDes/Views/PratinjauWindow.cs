@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -38,7 +38,7 @@ public class PratinjauWindow : Window
         _semula.Margin = new Thickness(0, 0, 10, 6);
         _semula.DisplayMemberPath = "TampilLengkap";
         _semula.ItemsSource = S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif)).ToList();
-        _semula.SelectedItem = S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif))
+        _semula.SelectedItem = S.InfoSemula ?? S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif))
             .OrderByDescending(s => s.Nama.Contains("Semula", StringComparison.OrdinalIgnoreCase))
             .ThenBy(s => Math.Abs(s.Tahun - (S.SkenarioAktif?.Tahun ?? 0))).FirstOrDefault();
         _semula.SelectionChanged += (_, _) => Muat();

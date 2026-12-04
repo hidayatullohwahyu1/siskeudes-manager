@@ -161,6 +161,44 @@ public partial class MainWindow : Window
                        "Lanjutkan di Data Entri › Penganggaran › Isian Data Anggaran untuk menambah kegiatan baru atau menyesuaikan nilai.");
     }
 
+    /// <summary>Perubahan APBDes di tengah tahun: salin skenario aktif (Semula) menjadi skenario Perubahan yang tertaut.</summary>
+    void PerubahanBaru_Click(object sender, RoutedEventArgs e)
+    {
+        var a = S.SkenarioAktif;
+        if (a == null || S.Data == null) return;
+        AkhiriIsian();
+        S.SimpanSegera();
+        if (!a.IsFinal && !Pesan.Tanya($"Skenario \"{a.Nama}\" belum diposting.\n\nPerubahan APBDes biasanya dibuat dari APBDes yang sudah diposting/ditetapkan. Tetap jadikan skenario ini sebagai APBDes SEMULA?"))
+            return;
+        var sudah = S.SemuaSkenario.Count(s => s.Tahun == a.Tahun && s.Id != a.Id && S.MuatDataSkenarioLain(s)?.SemulaId == a.Id);
+        var usul = sudah == 0 ? $"Perubahan APBDes {a.Tahun}" : $"Perubahan APBDes {a.Tahun} ke-{sudah + 1}";
+        var nama = DialogInput.Tanya(this, "Buat Perubahan APBDes", $"Semula = \"{a.Nama}\". Seluruh isinya disalin ke skenario Perubahan; Semula tetap utuh.\n\nNama skenario Perubahan:", usul);
+        if (string.IsNullOrWhiteSpace(nama)) return;
+        var data = PerubahanApbdes.BuatDari(S.Data, a.Id);
+        if (S.BuatSkenarioDari(nama, a.Tahun, data, pilih: true) == null) return;
+        Buka("beranda");
+        Pesan.Info("Skenario Perubahan APBDes dibuat dan ditautkan ke APBDes Semula.\n\n" +
+                   "• Tambah kegiatan baru sesuai regulasi di Isian Data Anggaran › 1. Kegiatan (kode kegiatan resmi tersedia di tombol …), lalu isi RAB-nya di 3. Belanja dengan kode rekening yang diperlukan.\n" +
+                   "• Ubah pendapatan/pembiayaan bila ada tambahan dana.\n" +
+                   "• Beranda otomatis menampilkan Semula – Menjadi – Bertambah/(Berkurang), kegiatan baru/berubah, dan kecukupan dana per sumber dana.");
+    }
+
+    void TautkanSemula_Click(object sender, RoutedEventArgs e)
+    {
+        var a = S.SkenarioAktif;
+        if (a == null || S.Data == null) return;
+        AkhiriIsian();
+        if (!S.BisaUbah) { Pesan.Peringatan("Skenario ini sudah diposting. Batalkan posting dulu untuk mengubah tautan APBDes Semula."); return; }
+        var pilihan = new List<PilihanKode> { new("", "–", "Bukan perubahan (hapus tautan)") };
+        pilihan.AddRange(S.SemuaSkenario.Where(s => s.Id != a.Id).OrderByDescending(s => s.Tahun == a.Tahun).ThenByDescending(s => s.IsFinal)
+            .Select(s => new PilihanKode(s.Id, s.Tahun.ToString(), $"Semula = {s.Nama}{(s.IsFinal ? " [POSTING]" : "")}")));
+        var p = DialogPilih.Tampil(this, $"Skenario \"{a.Nama}\" adalah perubahan dari:", pilihan);
+        if (p == null) return;
+        S.Data.SemulaId = p.Nilai;
+        S.Hitung();
+        Buka("beranda");
+    }
+
     void SkenarioNama_Click(object sender, RoutedEventArgs e)
     {
         var a = S.SkenarioAktif;
@@ -272,7 +310,9 @@ public partial class MainWindow : Window
         AkhiriIsian();
         S.SimpanSegera();
         var pilihan = new List<PilihanKode> { new("", "–", "Tanpa pembanding (SEMULA = MENJADI = skenario aktif)") };
-        pilihan.AddRange(S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif))
+        var tertaut = S.InfoSemula;
+        if (tertaut != null) pilihan.Insert(0, new PilihanKode(tertaut.Id, tertaut.Tahun.ToString(), $"Semula = {tertaut.Nama} (APBDes Semula yang tertaut)"));
+        pilihan.AddRange(S.SemuaSkenario.Where(s => !ReferenceEquals(s, S.SkenarioAktif) && !ReferenceEquals(s, tertaut))
             .Select(s => new PilihanKode(s.Id, s.Tahun.ToString(), $"Semula = {s.Nama}{(s.IsFinal ? " [POSTING]" : "")}")));
         var p = pilihan.Count == 1 ? pilihan[0] : DialogPilih.Tampil(this, "Format perubahan? Pilih skenario SEMULA (Menjadi = skenario aktif)", pilihan);
         if (p == null) return;
@@ -421,7 +461,9 @@ public partial class MainWindow : Window
                     S.Desa.Perangkat.Add(new Perangkat { Nama = nama, Jabatan = "Pelaksana Kegiatan" });
         S.PerbaruiDaftarReferensi();
 
-        var pilihan = d.Pilihan.ToList();
+        // Semula dibuat lebih dulu agar skenario Menjadi bisa ditautkan kepadanya.
+        var pilihan = d.Pilihan.OrderBy(x => x.versi == "Semula" ? 0 : 1).ToList();
+        SkenarioInfo? infoSemula = null;
         for (int i = 0; i < pilihan.Count; i++)
         {
             var data = h.Versi[pilihan[i].versi];
@@ -430,7 +472,9 @@ public partial class MainWindow : Window
                 if (string.IsNullOrWhiteSpace(k.Lokasi)) k.Lokasi = S.Desa.NamaDesa;
                 foreach (var p in k.Paket) if (string.IsNullOrWhiteSpace(p.Lokasi)) p.Lokasi = k.Lokasi;
             }
-            S.BuatSkenarioDari(pilihan[i].nama, d.Tahun, data, pilih: i == pilihan.Count - 1);
+            if (pilihan[i].versi == "Menjadi" && infoSemula != null) using (ChangeTracker.Suspend()) data.SemulaId = infoSemula.Id;
+            var dibuat = S.BuatSkenarioDari(pilihan[i].nama, d.Tahun, data, pilih: i == pilihan.Count - 1);
+            if (pilihan[i].versi == "Semula") infoSemula = dibuat;
         }
         Buka("beranda");
         Pesan.Info($"{pilihan.Count} skenario berhasil diimpor ke tahun {d.Tahun}." +

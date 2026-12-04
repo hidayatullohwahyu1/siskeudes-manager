@@ -116,6 +116,10 @@ public sealed class AppState : Bindable
     public HasilHitung? Hasil { get => _hasil; private set => Set(ref _hasil, value); }
 
     public bool BisaUbah => _aktif != null && !_aktif.IsFinal && _data != null;
+
+    /// <summary>APBDes Semula yang ditautkan ke skenario aktif (untuk Perubahan APBDes), bila ada dan masih ada.</summary>
+    public SkenarioInfo? InfoSemula =>
+        _data != null && _data.SemulaId != "" ? SemuaSkenario.FirstOrDefault(s => s.Id == _data.SemulaId && !ReferenceEquals(s, _aktif)) : null;
     public bool TidakBisaUbah => !BisaUbah;
     public bool SkenarioFinal => _aktif?.IsFinal == true;
 
