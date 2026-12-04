@@ -36,7 +36,15 @@ public partial class MainWindow : Window
                 case "pembiayaan": ((IsianAnggaranView)Buka("isian")).Buka(3, 0); break;
                 case "perencanaan": ((PerencanaanView)Buka("perencanaan")).Buka(S.Perencanaan.KegiatanRkp.Any() ? 1 : 0, S.Perencanaan.KegiatanRkp.Any() ? 1 : 2); break;
                 case "kas": Buka("kas"); break;
-                case "periksa": (Buka("beranda") as RingkasanView)?.GulirKePemeriksaan(); break;
+                case "periksa":
+                    {
+                        var rv = Buka("beranda") as RingkasanView;
+                        if (S.Hasil?.JumlahKesalahan > 0) rv?.Dispatcher.BeginInvoke(new Action(() => rv.GulirKePeringatan()), System.Windows.Threading.DispatcherPriority.Loaded);
+                        else rv?.GulirKePemeriksaan();
+                        break;
+                    }
+                case "aturan": ((ParameterView)Buka("parameter")).BukaTab(6); break;
+                case string c when c.StartsWith("cari:"): ((IsianAnggaranView)Buka("isian")).BukaKegiatanCari(c[5..]); break;
                 case "posting": Posting_Click(this, new RoutedEventArgs()); break;
                 case "cetak": BukaPratinjau(Laporan.SiapInput); break;
             }
@@ -252,7 +260,8 @@ public partial class MainWindow : Window
         var h = S.Hasil;
         if (h == null) { TxtSisaAnggaran.Text = ""; return; }
         var v = h.SisaAnggaran;
-        TxtSisaAnggaran.Text = v == 0 ? "· Anggaran seimbang" : v > 0 ? $"· Belum dialokasikan {Kalkulasi.Rp(v)}" : $"· DEFISIT {Kalkulasi.Rp(-v)}";
+        TxtSisaAnggaran.Text = v == 0 ? "· Seimbang" : v > 0 ? $"· Belum dialokasikan {Kalkulasi.Ringkas(v)}" : $"· DEFISIT {Kalkulasi.Ringkas(-v)}";
+        TxtSisaAnggaran.ToolTip = v == 0 ? "Anggaran seimbang" : v > 0 ? $"Belum dialokasikan {Kalkulasi.Rp(v)}" : $"Defisit {Kalkulasi.Rp(-v)} — lihat Beranda untuk solusinya";
         TxtSisaAnggaran.Foreground = (Brush)FindResource(v < 0 ? "Merah" : "WarnaRedup");
         TxtSisaAnggaran.FontWeight = v < 0 ? FontWeights.SemiBold : FontWeights.Normal;
     }

@@ -75,6 +75,35 @@ public partial class App : Application
             return;
         }
 
+        // --periksa <data.apbdes> <hasil.txt>: daftar kesalahan & solusi setiap skenario (untuk diagnosis).
+        var iPeriksa = Array.IndexOf(e.Args, "--periksa");
+        if (iPeriksa >= 0 && iPeriksa + 2 < e.Args.Length)
+        {
+            AturBudaya();
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            base.OnStartup(e);
+            AppState.ModeUji = true;
+            var sb = new System.Text.StringBuilder();
+            try
+            {
+                var S = AppState.Instance;
+                if (!S.BukaFile(e.Args[iPeriksa + 1])) throw new InvalidOperationException("File tidak terbuka");
+                foreach (var s in S.SemuaSkenario.ToList())
+                {
+                    S.PilihTahunDanSkenario(s.Tahun, s.Id);
+                    S.Hitung();
+                    var h = S.Hasil!;
+                    sb.AppendLine($"== {s.Tahun} {s.Nama}: {h.JumlahKesalahan} kesalahan");
+                    foreach (var p in h.Peringatan.Where(p => p.Level == "Kesalahan"))
+                        sb.AppendLine($"  ✖ {p.Teks}\n    Solusi: {p.Solusi}\n    Tombol: {p.LabelTujuan} ({p.Tujuan})");
+                }
+            }
+            catch (Exception ex) { sb.AppendLine("GALAT: " + ex); }
+            File.WriteAllText(e.Args[iPeriksa + 2], sb.ToString());
+            Shutdown(0);
+            return;
+        }
+
         var iAwal = Array.IndexOf(e.Args, "--impor-awal");
         if (iAwal >= 0 && iAwal + 2 < e.Args.Length)
         {

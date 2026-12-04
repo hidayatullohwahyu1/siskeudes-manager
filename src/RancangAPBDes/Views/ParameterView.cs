@@ -111,7 +111,7 @@ public class ParameterView : UserControl
             JudulData = "Rekening APB Desa",
             Daftar = () => S.Referensi.Rekening,
             Tampilan = () => S.Referensi.Rekening.OrderBy(r => r.Kode, KodeComparer.Instance).ToList(),
-            Konteks = () => "4 = Pendapatan · 5 = Belanja · 6.1/6.2 = Pembiayaan. Rincian anggaran memakai kode 4 tingkat (mis. 5.2.1.01). Kode bawaan diambil dari APBDes berjalan; lengkapi sesuai Siskeudes desa atau impor dari Excel.",
+            Konteks = () => "4 Pendapatan · 5 Belanja · 6 Pembiayaan · rincian memakai kode 4 tingkat (mis. 5.2.1.01)",
             BuatBaru = () => new RefRekening(),
             Kunci = o => ((RefRekening)o).Kode,
             Validasi = (o, b) =>

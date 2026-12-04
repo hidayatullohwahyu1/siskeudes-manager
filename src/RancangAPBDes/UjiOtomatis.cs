@@ -137,7 +137,13 @@ public static class UjiOtomatis
         try
         {
             Cek(S.BukaFile(salinan), "Buka salinan data nyata");
-            var draft = S.SemuaSkenario.FirstOrDefault(s => !s.IsFinal);
+            // Pilih draft dengan kesalahan terbanyak agar tampilan peringatan & solusi ikut diaudit.
+            SkenarioInfo? draft = null; int maks = -1;
+            foreach (var s in S.SemuaSkenario.Where(s => !s.IsFinal).ToList())
+            {
+                S.PilihTahunDanSkenario(s.Tahun, s.Id); S.Hitung();
+                if (S.Hasil!.JumlahKesalahan > maks) { maks = S.Hasil.JumlahKesalahan; draft = s; }
+            }
             if (draft != null) S.PilihTahunDanSkenario(draft.Tahun, draft.Id);
             S.Hitung();
             UjiEksporBolakBalik(folder, S);
@@ -292,6 +298,18 @@ public static class UjiOtomatis
         Cek(dds.TambahPagu == 30_000_000 && dds.TambahBelanja == 27_500_000, "Perubahan APBDes: kecukupan Dana Desa per sumber dana");
         Cek(hp.Penjelasan.Contains("Belanja bertambah"), "Perubahan APBDes: penjelasan otomatis — " + hp.Penjelasan);
         Cek(S.MuatDataSkenarioLain(semula)!.Pendapatan.Sum(r => r.Jumlah) == pdptAwal, "Perubahan APBDes: APBDes Semula tidak ikut berubah");
+
+        // Kesalahan selalu disertai solusi dan tombol tujuan; sumber dana kurang → solusi menyebut angka & kegiatan terbesar.
+        var dUji = AppState.SalinDalam(d);
+        var kegDds = dUji.Kegiatan.First(k => k.Paket.SelectMany(p => p.Rincian).Any());
+        kegDds.Paket[0].Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.1.99", Uraian = "Uji melebihi pagu", Volume = 1, HargaSatuan = 9_000_000_000, SumberDana = "PAD" });
+        var hu = Kalkulasi.Hitung(dUji, S.Referensi);
+        var salah = hu.Peringatan.Where(p => p.Level == "Kesalahan").ToList();
+        Cek(salah.Count > 0 && salah.All(p => p.Solusi != "" && p.Tujuan != ""), $"Kesalahan disertai solusi & tombol ({salah.Count} kesalahan)");
+        var pad = salah.FirstOrDefault(p => p.Teks.StartsWith("Belanja dari PAD"));
+        Cek(pad != null && pad.Tujuan == "cari:PAD" && pad.Solusi.Contains(kegDds.Kode), "Solusi PAD melebihi pagu menyebut kegiatan terbesar: " + pad?.Solusi);
+        var def = salah.FirstOrDefault(p => p.Teks.StartsWith("Anggaran defisit"));
+        Cek(def != null && def.Tujuan == "pembiayaan", "Solusi defisit mengarah ke Pembiayaan");
     }
 
     /// <summary>Buat APBDes tahun baru dengan hanya kode rekening terpilih.</summary>
@@ -639,6 +657,11 @@ public static class UjiOtomatis
                     Tunggu();
                     Render(w, Path.Combine(folder, $"{nama}_{kunci}_bawah.png"));
                     CekTerpotong(w, $"{nama}/{kunci}-bawah");
+                    rv.GulirKePeringatan();
+                    Tunggu();
+                    Render(w, Path.Combine(folder, $"{nama}_{kunci}_peringatan.png"));
+                    CekTerpotong(w, $"{nama}/{kunci}-peringatan");
+                    AuditTampilan.Periksa(w, $"{nama}/{kunci} peringatan");
                     rv.Gulir.ScrollToTop();
                 }
                 if (h is DataDesaView dv)

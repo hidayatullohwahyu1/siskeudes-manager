@@ -84,6 +84,13 @@ public class IsianAnggaranView : UserControl
         return $"{k.Kode} {k.Nama} {k.Pelaksana} {k.KodeSumberDana} {k.Total:#,##0}" + (k.Total == 0 ? " " + KataBelumRab : "");
     }
 
+    /// <summary>Belanja › Kegiatan dengan kotak Cari terisi (semua bidang), mis. kode sumber dana atau awalan sub bidang.</summary>
+    public void BukaKegiatanCari(string teks)
+    {
+        Buka(2, 1);
+        if (HalamanAktif != null) HalamanAktif.Pencarian = teks;
+    }
+
     /// <summary>Belanja › Kegiatan, disaring ke kegiatan yang belum ada RAB (semua bidang).</summary>
     public void BukaKegiatanTanpaRab()
     {

@@ -154,10 +154,10 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border x:Name="Chip" CornerRadius="9" Padding="7,1" Margin="0,0,4,3"
-                                        Background="{StaticResource HijauMuda}" ToolTip="{Binding Nama}">
+                                        Background="{StaticResource HijauMuda}" ToolTip="{Binding Keterangan}">
                                     <TextBlock x:Name="ChipTeks" Foreground="{StaticResource Hijau}" FontSize="12">
                                         <Run Text="{Binding Kode, Mode=OneWay}" FontWeight="SemiBold"/>
-                                        <Run Text="{Binding Sisa, Mode=OneWay, StringFormat={}{0:#,##0}}"/>
+                                        <Run Text="{Binding SisaRingkas, Mode=OneWay}"/>
                                     </TextBlock>
                                 </Border>
                                 <DataTemplate.Triggers>

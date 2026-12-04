@@ -34,6 +34,20 @@ public partial class RingkasanView : UserControl
 
     public void GulirKePemeriksaan() => TabelSd.BringIntoView();
 
+    /// <summary>Gulir ke daftar peringatan (kesalahan paling atas).</summary>
+    public void GulirKePeringatan()
+    {
+        Gulir.UpdateLayout();
+        var titik = DaftarPeringatan.TranslatePoint(new Point(0, 0), (UIElement)Gulir.Content);
+        Gulir.ScrollToVerticalOffset(Math.Max(0, titik.Y - 40));
+    }
+
+    void Tujuan_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string t && t != "")
+            try { Perintah?.Invoke(t); } catch (Exception ex) { Log.Error(ex, "Tujuan peringatan"); }
+    }
+
     /// <summary>Perintah navigasi dari panel Langkah Kerja (diisi oleh jendela utama).</summary>
     public static Action<string>? Perintah { get; set; }
 
@@ -74,7 +88,7 @@ public partial class RingkasanView : UserControl
                 KasLengkap(d), KasLengkap(d) ? "Semua kegiatan sudah dijadwalkan per bulan" : "Belum semua kegiatan dijadwalkan", "kas"),
             ("Periksa keseimbangan & aturan", "Beranda › Dana per Sumber Dana, Cek Aturan, Peringatan",
                 h.JumlahKesalahan == 0 && h.SisaAnggaran >= 0,
-                h.JumlahKesalahan > 0 ? $"{h.JumlahKesalahan} kesalahan perlu diperbaiki" : h.SisaAnggaran < 0 ? $"Defisit {Kalkulasi.Rp(-h.SisaAnggaran)}" : "Tidak ada kesalahan", "periksa"),
+                h.JumlahKesalahan > 0 ? $"{h.JumlahKesalahan} kesalahan perlu diperbaiki: " + string.Join("; ", h.Peringatan.Where(p => p.Level == "Kesalahan").Take(3).Select(p => p.Teks.TrimEnd('.'))) + (h.JumlahKesalahan > 3 ? "; …" : "") + " (tekan Lihat untuk solusi)" : h.SisaAnggaran < 0 ? $"Defisit {Kalkulasi.Rp(-h.SisaAnggaran)}" : "Tidak ada kesalahan", "periksa"),
             ("Posting APBDes (kunci hasil kesepakatan)", "Data Entri › Penganggaran › Posting APBDes",
                 info.IsFinal, info.IsFinal ? "Sudah diposting" : "Belum diposting (masih draft)", "posting"),
             ("Cetak & input ke Siskeudes", "Laporan › Pratinjau & Cetak › Daftar Siap Input Siskeudes",
@@ -114,7 +128,7 @@ public partial class RingkasanView : UserControl
             if (perintah is "pembiayaan" or "cetak" or "posting" or "perencanaan" or "kas") st.Foreground = (Brush)FindResource(selesai ? "Hijau" : "TeksUtama");
             Grid.SetColumn(st, 2);
             g.Children.Add(st);
-            var b = new Button { Content = perintah == "cetak" ? "Cetak…" : perintah == "posting" ? (info.IsFinal ? "Lihat" : "Posting…") : perintah == "belanja-kosong" ? "Lihat" : "Buka", Margin = new Thickness(0, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, MinWidth = 80 };
+            var b = new Button { Content = perintah == "cetak" ? "Cetak…" : perintah == "posting" ? (info.IsFinal ? "Lihat" : "Posting…") : perintah is "belanja-kosong" or "periksa" && !selesai ? "Lihat" : "Buka", Margin = new Thickness(0, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, MinWidth = 80 };
             var p = perintah;
             b.Click += (_, _) => { try { Perintah?.Invoke(p); } catch (Exception ex) { Log.Error(ex, "Langkah"); } };
             Grid.SetColumn(b, 3);

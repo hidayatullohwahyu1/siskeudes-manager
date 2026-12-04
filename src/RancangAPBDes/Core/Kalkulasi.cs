@@ -1,4 +1,4 @@
-namespace RancangAPBDes.Core;
+﻿namespace RancangAPBDes.Core;
 
 public class BarisSumberDana
 {
@@ -9,6 +9,9 @@ public class BarisSumberDana
     public decimal Sisa => Pagu - Dipakai;
     public bool Kurang => Sisa < 0;
     public decimal Persen => Pagu == 0 ? (Dipakai > 0 ? 100 : 0) : Math.Round(Dipakai / Pagu * 100, 1);
+    /// <summary>Sisa dalam bentuk ringkas untuk bilah status, mis. "6,3 jt" atau "−1,5 jt".</summary>
+    public string SisaRingkas => Kalkulasi.Ringkas(Sisa);
+    public string Keterangan => $"{Nama}: pagu {Kalkulasi.Rp(Pagu)}, dipakai {Kalkulasi.Rp(Dipakai)}, " + (Sisa < 0 ? $"KURANG {Kalkulasi.Rp(-Sisa)}" : $"sisa {Kalkulasi.Rp(Sisa)}");
 }
 
 public class BarisBidang
@@ -36,6 +39,21 @@ public class Peringatan
 {
     public string Level { get; init; } = "Info";   // Kesalahan / Perhatian / Info
     public string Teks { get; init; } = "";
+    /// <summary>Cara memperbaiki (ditampilkan di bawah teks peringatan).</summary>
+    public string Solusi { get; init; } = "";
+    /// <summary>Perintah navigasi ke tempat perbaikan, mis. "pendapatan", "pembiayaan", "aturan", "cari:DDS".</summary>
+    public string Tujuan { get; init; } = "";
+    public string LabelTujuan => Tujuan switch
+    {
+        "" => "",
+        "pendapatan" => "Buka Pendapatan ›",
+        "pembiayaan" => "Buka Pembiayaan ›",
+        "aturan" => "Buka Aturan ›",
+        "kegiatan" => "Buka Kegiatan ›",
+        _ => "Lihat Kegiatan ›"
+    };
+    public bool AdaSolusi => Solusi != "";
+    public bool AdaTujuan => Tujuan != "";
     public int Urutan => Level switch { "Kesalahan" => 0, "Perhatian" => 1, _ => 2 };
     public string Ikon => Level switch { "Kesalahan" => "✖", "Perhatian" => "⚠", _ => "ℹ" };
 }
@@ -62,6 +80,17 @@ public static class Kalkulasi
 {
     public static string Rp(decimal v) => "Rp " + v.ToString("#,##0", Budaya.Id);
 
+    /// <summary>Angka ringkas: 1,23 M · 15,2 jt · 750 rb · 0 (tanda minus "−").</summary>
+    public static string Ringkas(decimal v)
+    {
+        var a = Math.Abs(v);
+        var s = a >= 1_000_000_000m ? (a / 1_000_000_000m).ToString("#,##0.##", Budaya.Id) + " M"
+              : a >= 1_000_000m ? (a / 1_000_000m).ToString("#,##0.#", Budaya.Id) + " jt"
+              : a >= 1_000m ? (a / 1_000m).ToString("#,##0", Budaya.Id) + " rb"
+              : a.ToString("#,##0", Budaya.Id);
+        return (v < 0 ? "−" : "") + s;
+    }
+
     static string SdRincian(RincianAnggaran r, Paket? p) =>
         !string.IsNullOrWhiteSpace(r.SumberDana) ? r.SumberDana : (p?.SumberDana ?? "");
 
@@ -77,6 +106,7 @@ public static class Kalkulasi
     {
         var peringatan = new List<Peringatan>();
         void Tambah(string level, string teks) => peringatan.Add(new Peringatan { Level = level, Teks = teks });
+        void Salah(string teks, string solusi, string tujuan) => peringatan.Add(new Peringatan { Level = "Kesalahan", Teks = teks, Solusi = solusi, Tujuan = tujuan });
 
         decimal pend = d.Pendapatan.Sum(r => r.Jumlah);
         decimal terima = d.PenerimaanPembiayaan.Sum(r => r.Jumlah);
@@ -111,12 +141,31 @@ public static class Kalkulasi
             .OrderBy(b => urutRef.TryGetValue(b.Kode, out var i) ? i : 999).ThenBy(b => b.Kode)
             .ToList();
 
+        var sisaLain = perSd.Where(x => x.Kode != "(kosong)" && x.Sisa > 0).OrderByDescending(x => x.Sisa).ToList();
         foreach (var b in perSd)
         {
             if (b.Kode == "(kosong)")
-                Tambah("Kesalahan", $"Ada rincian senilai {Rp(b.Dipakai + b.Pagu)} yang belum dipilih sumber dananya.");
+            {
+                var tanpaSd = belanjaRows.Where(x => string.IsNullOrWhiteSpace(x.Sd)).Select(x => x.K.Kode).Distinct().OrderBy(x => x, KodeComparer.Instance).ToList();
+                Salah($"Ada rincian senilai {Rp(b.Dipakai + b.Pagu)} yang belum dipilih sumber dananya.",
+                    (tanpaSd.Count > 0 ? $"Ada di kegiatan {string.Join(", ", tanpaSd.Take(8))}. " : "") +
+                    "Buka paket/RAB Rinci kegiatan itu, tekan Ubah, lalu pilih Sumber Dana (atau isi Sumber Dana di data Paket).",
+                    tanpaSd.Count > 0 ? "cari:" + tanpaSd[0] : "belanja");
+            }
             else if (b.Kurang)
-                Tambah("Kesalahan", $"Belanja dari {b.Kode} ({b.Nama}) melebihi pagu sebesar {Rp(-b.Sisa)}.");
+            {
+                var kurang = -b.Sisa;
+                var keg = belanjaRows.Where(x => string.Equals(x.Sd, b.Kode, StringComparison.OrdinalIgnoreCase))
+                    .GroupBy(x => x.K.Kode).Select(g => (Kode: g.Key, Nilai: g.Sum(x => x.R.Jumlah))).OrderByDescending(x => x.Nilai).Take(3).ToList();
+                var saran = new List<string> { $"kurangi belanja yang memakai {b.Kode} sebesar {Rp(kurang)}" + (keg.Count > 0 ? $" (terbesar: {string.Join(", ", keg.Select(x => $"{x.Kode} {Rp(x.Nilai)}"))})" : "") };
+                var cukup = sisaLain.Where(x => x.Sisa >= kurang).ToList();
+                if (cukup.Count > 0) saran.Add($"pindahkan sebagian rincian ke sumber dana yang masih tersisa: {string.Join(", ", cukup.Take(3).Select(x => $"{x.Kode} sisa {Rp(x.Sisa)}"))}");
+                else if (sisaLain.Count > 0) saran.Add($"pindahkan sebagian ke sumber dana lain yang tersisa ({string.Join(", ", sisaLain.Take(3).Select(x => $"{x.Kode} {Rp(x.Sisa)}"))})");
+                saran.Add($"atau tambah pendapatan/penerimaan pembiayaan bersumber {b.Kode}");
+                Salah($"Belanja dari {b.Kode} ({b.Nama}) melebihi pagu sebesar {Rp(kurang)}.",
+                    $"Pagu {b.Kode} {Rp(b.Pagu)}, dipakai {Rp(b.Dipakai)}. Pilih salah satu: " + string.Join("; ", saran) + ".",
+                    "cari:" + b.Kode);
+            }
             else if (b.Sisa > 0)
                 Tambah("Info", $"Dana {b.Kode} ({b.Nama}) masih tersisa {Rp(b.Sisa)} yang belum dialokasikan.");
         }
@@ -124,7 +173,9 @@ public static class Kalkulasi
         // ---- keseimbangan APBDes ----
         var sisaAnggaran = pend - belanja + terima - keluar;
         if (sisaAnggaran < 0)
-            Tambah("Kesalahan", $"Anggaran defisit dan tidak tertutup pembiayaan: kurang {Rp(-sisaAnggaran)}.");
+            Salah($"Anggaran defisit dan tidak tertutup pembiayaan: kurang {Rp(-sisaAnggaran)}.",
+                $"Pendapatan {Rp(pend)} + pembiayaan netto {Rp(terima - keluar)} < belanja {Rp(belanja)}. Tambah pendapatan atau Penerimaan Pembiayaan (mis. SiLPA 6.1.1.01) minimal {Rp(-sisaAnggaran)}, atau kurangi belanja sebesar itu.",
+                "pembiayaan");
         else if (sisaAnggaran > 0)
             Tambah("Info", $"Masih ada {Rp(sisaAnggaran)} yang belum dialokasikan (SiLPA tahun berjalan).");
 
@@ -154,7 +205,7 @@ public static class Kalkulasi
 
         // ---- pemeriksaan isian ----
         foreach (var g in d.Kegiatan.GroupBy(k => k.Kode).Where(g => g.Count() > 1))
-            Tambah("Kesalahan", $"Kode kegiatan {g.Key} dipakai {g.Count()} kali. Ubah nomor urut salah satunya.");
+            Salah($"Kode kegiatan {g.Key} dipakai {g.Count()} kali.", $"Buka Kegiatan, pilih salah satu kegiatan {g.Key}, tekan Ubah, lalu ganti Kd Kegiatan dengan nomor yang belum dipakai.", "cari:" + g.Key);
 
         foreach (var k in d.Kegiatan)
         {
@@ -205,7 +256,25 @@ public static class Kalkulasi
                 Persen = persen, Terpenuhi = ok
             });
             if (!ok)
-                Tambah("Kesalahan", $"Aturan \"{a.Nama}\": {persen.ToString("0.##", Budaya.Id)}% dari {namaDasar.ToLowerInvariant()} ({batasTeks}).");
+            {
+                // Besar penyesuaian agar batas terpenuhi. Bila dasarnya total belanja, mengubah nilai ikut mengubah dasar.
+                var p = a.Persen / 100m;
+                decimal ubah = a.Jenis == "Minimal"
+                    ? (pakaiPagu ? dasar * p - nilai : (p >= 1 ? 0 : (p * belanja - nilai) / (1 - p)))
+                    : (pakaiPagu ? nilai - dasar * p : (p >= 1 ? 0 : (nilai - p * belanja) / (1 - p)));
+                ubah = Math.Ceiling(Math.Max(0, ubah) / 1000) * 1000;
+                var lingkup = string.Join(", ", new[]
+                {
+                    a.AwalanSubBidang != "" ? $"sub bidang {a.AwalanSubBidang}" : "",
+                    a.AwalanRekening != "" ? $"rekening {a.AwalanRekening}" : "",
+                    a.SumberDana != "" ? $"sumber dana {a.SumberDana}" : ""
+                }.Where(x => x != ""));
+                var arah = a.Jenis == "Minimal" ? "Tambah" : "Kurangi";
+                Salah($"Aturan \"{a.Nama}\": {persen.ToString("0.##", Budaya.Id)}% dari {namaDasar.ToLowerInvariant()} ({batasTeks}).",
+                    $"Nilai saat ini {Rp(nilai)} dari {namaDasar.ToLowerInvariant()} {Rp(dasar)}. {arah} belanja {(lingkup == "" ? "yang termasuk aturan ini" : lingkup)} kira-kira {Rp(ubah)} agar {batasTeks}. " +
+                    "Jika aturan ini tidak berlaku tahun ini atau persennya berbeda, ubah/nonaktifkan di Parameter › Aturan Batas Belanja.",
+                    a.AwalanSubBidang != "" ? "cari:" + a.AwalanSubBidang + "." : "aturan");
+            }
         }
 
         return new HasilHitung
