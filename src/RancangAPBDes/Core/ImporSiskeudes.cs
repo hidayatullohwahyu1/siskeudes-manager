@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
@@ -82,7 +82,7 @@ public static class ImporSiskeudes
 
         // ---- kepala lembar (Bidang/Sub Bidang/Kegiatan/Waktu/Output) dan baris judul kolom
         string? kodeKeg = null, namaKeg = null, waktu = null, keluaran = null;
-        int barisJudul = -1, kKode = -1, kUraian = -1, kSd = -1, kPka = -1, kWaktu = -1, kSemula = -1, kMenjadi = -1;
+        int barisJudul = -1, kKode = -1, kUraian = -1, kSd = -1, kPka = -1, kWaktu = -1;
         for (int r = 1; r <= Math.Min(barisAkhir, 40) && barisJudul < 0; r++)
         {
             var label = Teks(ws.Cell(r, 1)).ToUpperInvariant();

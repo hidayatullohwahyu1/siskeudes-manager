@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using ClosedXML.Excel;
 
 namespace RancangAPBDes.Core;
@@ -34,7 +34,7 @@ public static class EksporExcel
         ws.Cell(1, 1).Style.Font.Bold = true;
         ws.Cell(1, 1).Style.Font.FontSize = 14;
         ws.Cell(2, 1).Value = $"{desa.NamaDesa} – Tahun Anggaran {info.Tahun} – Skenario: {info.Nama} ({(info.IsFinal ? "FINAL" : "DRAFT")})";
-        ws.Cell(3, 1).Value = $"Dibuat {DateTime.Now:dd MMMM yyyy HH:mm} dengan Rancang APBDes. Bahan musyawarah, bukan dokumen resmi.";
+        ws.Cell(3, 1).Value = $"Dibuat {DateTime.Now:dd MMMM yyyy HH:mm} dengan Siskeudes Manager Merden. Bahan musyawarah, bukan dokumen resmi.";
         ws.Cell(3, 1).Style.Font.Italic = true;
         for (int r = 1; r <= 3; r++) ws.Range(r, 1, r, kolom).Merge();
         return 5;

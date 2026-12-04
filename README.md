@@ -1,4 +1,6 @@
-# Rancang APBDes
+# Siskeudes Manager Merden
+
+![ikon](src/RancangAPBDes/Assets/app-256.png)
 
 Aplikasi desktop Windows untuk **menyusun dan mensimulasikan perencanaan & penganggaran desa** saat musyawarah,
 sebelum data diinput dan di-posting di Siskeudes resmi.
@@ -23,13 +25,23 @@ Butuh .NET SDK 10.
 
 ```bash
 dotnet build src/RancangAPBDes
-dotnet publish src/RancangAPBDes -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist/RancangAPBDes
 ```
+
+## Installer Windows
+
+Butuh juga [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\buat-installer.ps1
+```
+
+Hasil: `dist\installer\Setup-SiskeudesManagerMerden-<versi>.exe` (Windows 10/11 64-bit, bisa dipasang tanpa hak admin).
+Ikon dibuat ulang dengan `installer\buat-ikon.ps1`. File data tetap di `Dokumen\Rancang APBDes`.
 
 ## Uji otomatis
 
 ```bash
-RancangAPBDes.exe --uji "C:\folder-hasil-uji"
+SiskeudesManagerMerden.exe --uji "C:\folder-hasil-uji"
 ```
 
 Mengisi data contoh, menguji simpan/batalkan/skenario/ekspor/laporan, lalu memotret setiap halaman di beberapa

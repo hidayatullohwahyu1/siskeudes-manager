@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.Data.Sqlite;
 
 namespace RancangAPBDes.Core;
@@ -45,7 +45,7 @@ public sealed class Database : IDisposable
             var jumlahTabel = Convert.ToInt64(db.Scalar("SELECT count(*) FROM sqlite_master WHERE type='table';"));
             var adaMeta = Convert.ToInt64(db.Scalar("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='meta';")) > 0;
             if (jumlahTabel > 0 && !adaMeta)
-                throw new InvalidDataException("File ini bukan file data Rancang APBDes.");
+                throw new InvalidDataException("File ini bukan file data Siskeudes Manager Merden (.apbdes).");
 
             db.Exec(@"CREATE TABLE IF NOT EXISTS meta(kunci TEXT PRIMARY KEY, nilai TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS skenario(
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS skenario(
             }
             else if (app != TandaAplikasi)
             {
-                throw new InvalidDataException("File ini bukan file data Rancang APBDes.");
+                throw new InvalidDataException("File ini bukan file data Siskeudes Manager Merden (.apbdes).");
             }
             return db;
         }

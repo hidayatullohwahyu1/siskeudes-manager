@@ -360,7 +360,7 @@ public partial class MainWindow : Window
         AkhiriIsian();
         var dlg = new OpenFileDialog
         {
-            Filter = "File data Rancang APBDes (*.apbdes)|*.apbdes|Semua file (*.*)|*.*",
+            Filter = "File data Siskeudes Manager Merden (*.apbdes)|*.apbdes|Semua file (*.*)|*.*",
             InitialDirectory = Path.GetDirectoryName(S.FilePath ?? Folder.DokumenDefault)
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -375,7 +375,7 @@ public partial class MainWindow : Window
         AkhiriIsian();
         var dlg = new SaveFileDialog
         {
-            Filter = "File data Rancang APBDes (*.apbdes)|*.apbdes",
+            Filter = "File data Siskeudes Manager Merden (*.apbdes)|*.apbdes",
             FileName = "Data APBDes Baru.apbdes",
             InitialDirectory = Folder.DokumenDefault,
             OverwritePrompt = true
@@ -393,7 +393,7 @@ public partial class MainWindow : Window
         AkhiriIsian();
         var dlg = new SaveFileDialog
         {
-            Filter = "File data Rancang APBDes (*.apbdes)|*.apbdes",
+            Filter = "File data Siskeudes Manager Merden (*.apbdes)|*.apbdes",
             FileName = UiBantu.NamaFileAman($"Salinan {Path.GetFileNameWithoutExtension(S.FilePath)} {DateTime.Now:yyyy-MM-dd}") + ".apbdes",
             OverwritePrompt = true
         };

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,7 +10,7 @@ using RancangAPBDes.Views;
 
 namespace RancangAPBDes;
 
-/// <summary>Uji mandiri: jalankan "RancangAPBDes.exe --uji &lt;folder&gt;". Tidak menyentuh data pengguna.</summary>
+/// <summary>Uji mandiri: jalankan "SiskeudesManagerMerden.exe --uji &lt;folder&gt;". Tidak menyentuh data pengguna.</summary>
 public static class UjiOtomatis
 {
     static readonly StringBuilder Hasil = new();

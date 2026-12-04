@@ -30,7 +30,7 @@ public class BantuanView : UserControl
         }
 
         Bagian("Tujuan aplikasi",
-            "Rancang APBDes dipakai untuk menyusun dan mencoba-coba rencana anggaran desa saat musyawarah, SEBELUM diinput dan diposting di Siskeudes.",
+            "Siskeudes Manager Merden dipakai untuk menyusun dan mencoba-coba rencana anggaran desa saat musyawarah, SEBELUM diinput dan diposting di Siskeudes.",
             "Aplikasi ini tidak terhubung ke Siskeudes dan tidak mengubah data Siskeudes. Penatausahaan (SPP, pencairan, dll.) tetap dilakukan di Siskeudes.",
             "Bekerja penuh tanpa internet. Semua perubahan tersimpan otomatis.");
 

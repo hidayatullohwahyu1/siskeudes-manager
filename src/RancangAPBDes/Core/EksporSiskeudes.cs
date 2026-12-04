@@ -25,7 +25,7 @@ public static class EksporSiskeudes
         var rk = wb.AddWorksheet("Ringkasan");
         rk.Cell(1, 1).Value = $"PEMERINTAH DESA {nama}" + (string.IsNullOrWhiteSpace(desa.Kecamatan) ? "" : $" - KECAMATAN {desa.Kecamatan.ToUpperInvariant()}");
         rk.Cell(2, 1).Value = $"REKAPITULASI {awalan}RENCANA ANGGARAN BIAYA (RAB) TAHUN ANGGARAN {info.Tahun}";
-        rk.Cell(3, 1).Value = ubah ? $"Semula: {infoSemula?.Nama} · Menjadi: {info.Nama} (disusun dengan Rancang APBDes)" : $"Skenario: {info.Nama} (disusun dengan Rancang APBDes)";
+        rk.Cell(3, 1).Value = ubah ? $"Semula: {infoSemula?.Nama} · Menjadi: {info.Nama} (disusun dengan Siskeudes Manager Merden)" : $"Skenario: {info.Nama} (disusun dengan Siskeudes Manager Merden)";
         var judul = ubah
             ? new[] { "NO", "KODE", "BIDANG / SUB BIDANG / NAMA KEGIATAN", "WAKTU", "PKA", "ANGGARAN SEMULA (Rp)", "ANGGARAN MENJADI (Rp)", "BERTAMBAH / (BERKURANG) (Rp)" }
             : new[] { "NO", "KODE", "BIDANG / SUB BIDANG / NAMA KEGIATAN", "WAKTU", "PKA", "ANGGARAN (Rp)" };

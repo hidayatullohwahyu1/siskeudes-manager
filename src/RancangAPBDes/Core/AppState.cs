@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows.Threading;
@@ -164,7 +164,7 @@ public sealed class AppState : Bindable
         catch (Exception ex)
         {
             Log.Error(ex, "Buka file " + path);
-            Pesan.Galat($"File tidak dapat dibuka:\n{path}\n\nPastikan file ini adalah file data Rancang APBDes (.apbdes) dan tidak sedang dipakai program lain.", ex);
+            Pesan.Galat($"File tidak dapat dibuka:\n{path}\n\nPastikan file ini adalah file data Siskeudes Manager Merden (.apbdes) dan tidak sedang dipakai program lain.", ex);
             return false;
         }
 

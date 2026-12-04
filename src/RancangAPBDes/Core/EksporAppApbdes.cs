@@ -545,7 +545,7 @@ public static class EksporAppApbdes
         tv.Style.Fill.BackgroundColor = HijauTua; tv.Style.Font.FontColor = XLColor.White; tv.Style.Font.Bold = true; tv.Style.Font.FontSize = 12;
         tv.Style.NumberFormat.Format = FmtKartu; tv.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
-        ws.Cell(tw + 4, 5).Value = "Dibuat dengan Rancang APBDes. Angka pada lembar ini memakai rumus yang merujuk ke lembar Ringkasan, Tracking, dan RAB.";
+        ws.Cell(tw + 4, 5).Value = "Dibuat dengan Siskeudes Manager Merden. Angka pada lembar ini memakai rumus yang merujuk ke lembar Ringkasan, Tracking, dan RAB.";
         ws.Range(tw + 4, 5, tw + 4, 14).Merge().Style.Font.Italic = true;
         ws.Cell(tw + 4, 5).Style.Font.FontColor = XLColor.FromHtml("#5A6470");
 

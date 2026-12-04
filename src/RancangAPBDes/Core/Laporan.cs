@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 
@@ -299,7 +299,7 @@ public static class Laporan
         p.Inlines.Add(new LineBreak());
         p.Inlines.Add(new Run($"TAHUN ANGGARAN {info.Tahun}") { FontSize = 13, FontWeight = FontWeights.SemiBold });
         doc.Blocks.Add(p);
-        var c = new Paragraph(new Run($"Disusun dengan Rancang APBDes dari skenario \"{info.Nama}\" ({(info.IsFinal ? "POSTING" : "DRAFT")}). Cocokkan dengan cetakan Siskeudes sebelum ditandatangani."))
+        var c = new Paragraph(new Run($"Disusun dengan Siskeudes Manager Merden dari skenario \"{info.Nama}\" ({(info.IsFinal ? "POSTING" : "DRAFT")}). Cocokkan dengan cetakan Siskeudes sebelum ditandatangani."))
         { FontSize = 10.5, FontStyle = FontStyles.Italic, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
         doc.Blocks.Add(c);
     }
