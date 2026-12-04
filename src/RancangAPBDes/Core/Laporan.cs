@@ -19,9 +19,10 @@ public static class Laporan
     public const string Lampiran1a = "Lampiran 1a – APBDes per Bidang";
     public const string Lampiran1b = "Lampiran 1b – APBDes per Jenis Belanja";
     public const string Lampiran1c = "Lampiran 1c – Penjabaran APBDes";
+    public const string PerSumberDana = "Penggunaan per Sumber Dana";
     public const string DaftarRekening = "Daftar Kode Rekening APB Desa";
     public const string DaftarKegiatan = "Daftar Bidang, Sub Bidang dan Kegiatan";
-    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
+    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, PerSumberDana, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
 
     static readonly Brush Garis = new SolidColorBrush(Color.FromRgb(0x88, 0x92, 0xA0));
     static readonly Brush LatarKepala = new SolidColorBrush(Color.FromRgb(0xE3, 0xE9, 0xF1));
@@ -74,6 +75,7 @@ public static class Laporan
             case Rpjm: IsiRpjm(doc, AppState.Instance.Perencanaan); TandaTangan(doc, desa); break;
             case Rkp: IsiRkp(doc, AppState.Instance.Perencanaan, info.Tahun); TandaTangan(doc, desa); break;
             case Rak: IsiRak(doc, data); TandaTangan(doc, desa); break;
+            case PerSumberDana: IsiPerSumberDana(doc, data); TandaTangan(doc, desa); break;
             default: IsiRingkasan(doc, desa, data, hasil); break;
         }
         return doc;
@@ -103,6 +105,44 @@ public static class Laporan
         s.Inlines.Add(new Run("Bahan musyawarah – bukan dokumen resmi APBDes. Data resmi tetap di Siskeudes.") { FontStyle = FontStyles.Italic });
         doc.Blocks.Add(s);
     }
+
+    // ------------------------------------------------------------ penggunaan per sumber dana
+
+    static void IsiPerSumberDana(FlowDocument doc, DataSkenario d)
+    {
+        var kode = PenggunaanSumberDana.DaftarKode(d, AppState.Instance.Referensi);
+        if (kode.Count == 0) { doc.Blocks.Add(Teks("Belum ada sumber dana yang dipakai.")); return; }
+        var r = new Tabel(new[] { 1.0, 3.4, 2.0, 2.0, 2.0 }, new[] { "Kode", "Sumber Dana", "Pagu (Rp)", "Dipakai (Rp)", "Sisa (Rp)" }, new[] { false, false, true, true, true });
+        foreach (var k in kode)
+        {
+            var h = PenggunaanSumberDana.Hitung(d, k);
+            if (h.Sisa < 0) r.Merah(k, h.Nama, N0(h.Pagu), N0(h.Dipakai), N0(h.Sisa));
+            else r.Tambah(k, h.Nama, N0(h.Pagu), N0(h.Dipakai), N0(h.Sisa));
+        }
+        doc.Blocks.Add(Judul("Ringkasan"));
+        doc.Blocks.Add(r.T);
+        foreach (var k in kode)
+        {
+            var h = PenggunaanSumberDana.Hitung(d, k);
+            doc.Blocks.Add(Judul($"{k} – {h.Nama}"));
+            doc.Blocks.Add(Teks($"Pagu {Rp(h.Pagu)} · dipakai {Rp(h.Dipakai)} · " + (h.Sisa < 0 ? $"KURANG {Rp(-h.Sisa)}" : $"sisa {Rp(h.Sisa)}"), 12));
+            if (h.Asal.Count > 0)
+            {
+                var a = new Tabel(new[] { 1.4, 4.6, 2.0 }, new[] { "Asal dana", "Uraian", "Jumlah (Rp)" }, new[] { false, false, true });
+                foreach (var x in h.Asal) a.Tambah(KodeRek(x.KodeRekening), $"{x.Kelompok}: {x.Uraian}", N0(x.Jumlah));
+                doc.Blocks.Add(a.T);
+            }
+            if (h.PerKegiatan.Count > 0)
+            {
+                var t = new Tabel(new[] { 1.1, 5.0, 2.0, 1.2 }, new[] { "Kode", "Dipakai untuk kegiatan", "Jumlah (Rp)", "% SD" }, new[] { false, false, true, true });
+                foreach (var x in h.PerKegiatan) t.Tambah(x.Kode, x.Nama, N0(x.Jumlah), x.PersenDariSd.ToString("0.#", Budaya.Id) + "%");
+                t.Tebal("", "JUMLAH", N0(h.Dipakai), "100%");
+                doc.Blocks.Add(t.T);
+            }
+        }
+    }
+
+    static string Rp(decimal v) => Kalkulasi.Rp(v);
 
     // ------------------------------------------------------------ daftar referensi kode
 

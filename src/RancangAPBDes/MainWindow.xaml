@@ -77,6 +77,7 @@
                 <MenuItem Header="_Laporan">
                     <MenuItem Header="Ringkasan APBDes (Beranda)" Click="Beranda_Click"/>
                     <MenuItem Header="Pratinjau &amp; Cetak Laporan…" Click="Cetak_Click" InputGestureText="Ctrl+P"/>
+                    <MenuItem Header="Penggunaan Sumber Dana (PAD, DDS, ADD, …)…" Click="PenggunaanSd_Click"/>
                     <MenuItem Header="Ekspor ke Excel…" Click="Ekspor_Click"/>
                     <MenuItem Header="Ekspor Excel Format Siskeudes (RAB per Kegiatan)…" Click="EksporSiskeudes_Click"/>
                     <MenuItem Header="Ekspor Excel APP APBDes (Beranda, Ringkasan, Tracking Triwulan, RAB)…" Click="EksporAppApbdes_Click"/>
@@ -146,14 +147,14 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="Sisa dana:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,3"/>
+                    <TextBlock Text="Sisa dana:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,3" ToolTip="Klik kode sumber dana untuk melihat dipakai untuk apa saja"/>
                     <ItemsControl ItemsSource="{Binding Hasil.PerSumberDana}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="Chip" CornerRadius="9" Padding="7,1" Margin="0,0,4,3"
+                                <Border x:Name="Chip" CornerRadius="9" Padding="7,1" Margin="0,0,4,3" Cursor="Hand" Tag="{Binding Kode}" MouseLeftButtonUp="ChipSd_Klik"
                                         Background="{StaticResource HijauMuda}" ToolTip="{Binding Keterangan}">
                                     <TextBlock x:Name="ChipTeks" Foreground="{StaticResource Hijau}" FontSize="12">
                                         <Run Text="{Binding Kode, Mode=OneWay}" FontWeight="SemiBold"/>

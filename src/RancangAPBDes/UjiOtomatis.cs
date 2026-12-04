@@ -231,6 +231,16 @@ public static class UjiOtomatis
         Cek(S.Referensi.Kegiatan.Count >= 297 && Lookup.AdaKegiatan("2.1.01") && Lookup.AdaKegiatan("4.7.97") && Lookup.AdaKegiatan("5.3.00"),
             $"Referensi kegiatan resmi lengkap ({S.Referensi.Kegiatan.Count} kegiatan)");
 
+        // Penggunaan per sumber dana: pagu & dipakai sama dengan Beranda, dan jumlah per kegiatan = total dipakai.
+        var hsd = Kalkulasi.Hitung(d, S.Referensi);
+        foreach (var bsd in hsd.PerSumberDana.Where(x => x.Kode != "(kosong)"))
+        {
+            var pg = PenggunaanSumberDana.Hitung(d, bsd.Kode);
+            Cek(pg.Pagu == bsd.Pagu && pg.Dipakai == bsd.Dipakai && pg.PerKegiatan.Sum(x => x.Jumlah) == pg.Dipakai,
+                $"Penggunaan {bsd.Kode}: pagu {pg.Pagu:#,0}, dipakai {pg.Dipakai:#,0} di {pg.PerKegiatan.Count} kegiatan/pos = Beranda");
+        }
+        Cek(Laporan.Buat(Laporan.PerSumberDana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerSumberDana);
+
         // Daftar kode referensi: ekspor Excel bisa diimpor kembali, dan bisa dicetak.
         var fRef = Path.Combine(folder, "daftar_kode.xlsx");
         EksporReferensi.Simpan(fRef, S.Referensi, S.Desa);
@@ -724,6 +734,16 @@ public static class UjiOtomatis
             Render(dt, Path.Combine(folder, "dialog_tahun_baru.png"));
             AuditTampilan.Periksa(dt, "dialog tahun baru");
             dt.Close();
+            var kodeSd = S.Hasil?.PerSumberDana.OrderByDescending(x => x.Dipakai).FirstOrDefault()?.Kode;
+            var ps = new PenggunaanSdWindow(kodeSd) { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            ps.Show();
+            Tunggu();
+            Render(ps, Path.Combine(folder, "penggunaan_sd.png"));
+            AuditTampilan.Periksa(ps, "penggunaan sumber dana");
+            Cek(ps.KodeTerpilih != "" && ps.JumlahRincian > 0, $"Jendela Penggunaan Sumber Dana {ps.KodeTerpilih}: {ps.JumlahKegiatan} kegiatan, {ps.JumlahRincian} rincian");
+            ps.Width = 720; ps.Height = 460; Tunggu();
+            AuditTampilan.Periksa(ps, "penggunaan sumber dana (kecil)");
+            ps.Close();
         }
         w.Close();
     }

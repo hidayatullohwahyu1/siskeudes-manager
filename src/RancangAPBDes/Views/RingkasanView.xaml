@@ -92,7 +92,7 @@
 
             <TextBlock Text="Dana per Sumber Dana" Style="{StaticResource SubJudul}"/>
             <TextBlock Style="{StaticResource TeksRedup}" Margin="0,0,0,6"
-                       Text="Pagu = pendapatan + penerimaan pembiayaan. Dipakai = belanja + pengeluaran pembiayaan. Sisa merah berarti belanja melebihi dana yang tersedia."/>
+                       Text="Pagu = pendapatan + penerimaan pembiayaan. Dipakai = belanja + pengeluaran pembiayaan. Sisa merah berarti belanja melebihi dana yang tersedia. Klik dua kali baris untuk melihat dipakai untuk kegiatan apa saja."/>
             <DataGrid x:Name="TabelSd" IsReadOnly="True">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Kode" Binding="{Binding Kode}" Width="90" MinWidth="90" ElementStyle="{StaticResource SelTeks}" FontWeight="SemiBold"/>

@@ -44,6 +44,7 @@ public partial class MainWindow : Window
                         break;
                     }
                 case "aturan": ((ParameterView)Buka("parameter")).BukaTab(6); break;
+                case string sd when sd.StartsWith("sd:"): BukaPenggunaanSd(sd[3..]); break;
                 case string c when c.StartsWith("cari:"): ((IsianAnggaranView)Buka("isian")).BukaKegiatanCari(c[5..]); break;
                 case "posting": Posting_Click(this, new RoutedEventArgs()); break;
                 case "cetak": BukaPratinjau(Laporan.SiapInput); break;
@@ -352,6 +353,25 @@ public partial class MainWindow : Window
     }
 
     void Cetak_Click(object sender, RoutedEventArgs e) => BukaPratinjau(null);
+
+    void PenggunaanSd_Click(object sender, RoutedEventArgs e) => BukaPenggunaanSd(null);
+
+    void ChipSd_Klik(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string k) BukaPenggunaanSd(k == "(kosong)" ? "" : k);
+    }
+
+    /// <summary>Jendela Penggunaan Sumber Dana: asal dana dan dipakai untuk kegiatan apa saja.</summary>
+    void BukaPenggunaanSd(string? kode)
+    {
+        if (S.Data == null || S.SkenarioAktif == null) return;
+        AkhiriIsian();
+        S.Hitung();
+        if (AppState.ModeUji) return;
+        var w = new PenggunaanSdWindow(kode) { Owner = this };
+        w.BukaKegiatan = k => ((IsianAnggaranView)Buka("isian")).BukaKegiatanCari(k);
+        w.ShowDialog();
+    }
 
     void BukaPratinjau(string? jenis)
     {

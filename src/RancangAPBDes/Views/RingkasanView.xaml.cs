@@ -14,6 +14,12 @@ public partial class RingkasanView : UserControl
     {
         InitializeComponent();
         UiBantu.TeruskanRoda(TabelSd);
+        TabelSd.ToolTip = "Klik dua kali sumber dana untuk melihat dipakai untuk apa saja";
+        TabelSd.MouseDoubleClick += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject d && UiBantu.Leluhur<DataGridRow>(d) != null && TabelSd.SelectedItem is BarisSumberDana b)
+                Perintah?.Invoke("sd:" + (b.Kode == "(kosong)" ? "" : b.Kode));
+        };
         UiBantu.TeruskanRoda(TabelBidang);
         UiBantu.TeruskanRoda(TabelAturan);
         UiBantu.TeruskanRoda(TabelPerubahan);
