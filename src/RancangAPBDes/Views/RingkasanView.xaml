@@ -156,7 +156,8 @@
             <ItemsControl x:Name="DaftarPeringatan">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type core:Peringatan}">
-                        <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource Garis}" BorderThickness="4,0,0,0" Padding="10,6" Margin="0,0,0,4">
+                        <Border x:Name="Bd" Background="White" BorderBrush="{StaticResource Garis}" BorderThickness="4,0,0,0" Padding="10,6" Margin="0,0,0,4"
+                                ToolTip="{Binding KeteranganDasar}" ToolTipService.ShowDuration="60000">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="26"/>

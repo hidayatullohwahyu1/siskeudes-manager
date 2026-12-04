@@ -362,6 +362,10 @@ public static class UjiOtomatis
         Cek(Ada("Upah Padat Karya Tunai kegiatan 2.3.10") && p.First(x => x.Teks.Contains("2.3.10")).Solusi.Contains("Tambah porsi upah"), "Regulasi: upah PKTD 10% (< 30%) terdeteksi dengan solusi");
         Cek(Ada("tempat ibadah"), "Regulasi: Dana Desa untuk tempat ibadah terdeteksi");
         Cek(Ada(CekRegulasi.Pmk), "Regulasi: Siltap bukan dari ADD padahal ADD dipakai belanja lain (PMK 82/2026)");
+        Cek(p.All(x => x.KeteranganDasar != null) && p.First(x => x.Teks.StartsWith("[" + CekRegulasi.Permendes)).KeteranganDasar!.Contains("13 November 2026")
+            && p.First(x => x.Teks.StartsWith("[" + CekRegulasi.Pmk)).KeteranganDasar!.Contains("26 November 2026"),
+            "Regulasi: keterangan saat kursor diarahkan menyebut tanggal ditetapkan (13 & 26 November 2026)");
+        Cek(TentangWindow.Versi.StartsWith("1.") && TentangWindow.TanggalBuild != null && TentangWindow.Pengembang.StartsWith("Wahyu"), $"Tentang: versi {TentangWindow.Versi}, tanggal build {TentangWindow.TanggalBuild:dd-MM-yyyy}");
 
         // Data patuh: Siltap dari ADD, PKTD upah 40%, kantor tanpa Dana Desa → tidak ada catatan regulasi.
         var ok = new DataSkenario();
@@ -900,6 +904,16 @@ public static class UjiOtomatis
             kp.Width = 720; kp.Height = 420; Tunggu();
             AuditTampilan.Periksa(kp, "kegiatan per pelaksana (kecil)");
             kp.Close();
+            var tw = new TentangWindow { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            tw.Show(); Tunggu();
+            Render(tw, Path.Combine(folder, "tentang.png"));
+            AuditTampilan.Periksa(tw, "tentang");
+            tw.Close();
+            var dh = new DasarHukumWindow { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            dh.Show(); Tunggu();
+            Render(dh, Path.Combine(folder, "dasar_hukum.png"));
+            AuditTampilan.Periksa(dh, "dasar hukum");
+            dh.Close();
         }
         w.Close();
     }

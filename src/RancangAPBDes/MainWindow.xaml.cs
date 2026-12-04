@@ -136,6 +136,8 @@ public partial class MainWindow : Window
     void DataUmum_Click(object sender, RoutedEventArgs e) => ((DataDesaView)Buka("desa")).BukaTab(0);
     void Pelaksana_Click(object sender, RoutedEventArgs e) => ((DataDesaView)Buka("desa")).BukaTab(1);
     void Bantuan_Click(object sender, RoutedEventArgs e) => Buka("bantuan");
+    void DasarHukum_Click(object sender, RoutedEventArgs e) { if (!AppState.ModeUji) new DasarHukumWindow { Owner = this }.ShowDialog(); }
+    void Tentang_Click(object sender, RoutedEventArgs e) { if (!AppState.ModeUji) new TentangWindow { Owner = this }.ShowDialog(); }
     void Perencanaan_Click(object sender, RoutedEventArgs e) => Buka("perencanaan");
     void Kas_Click(object sender, RoutedEventArgs e) => Buka("kas");
     void Perdes_Click(object sender, RoutedEventArgs e) => Buka("perdes");

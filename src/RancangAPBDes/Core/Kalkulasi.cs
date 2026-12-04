@@ -53,6 +53,8 @@ public class Peringatan
         _ => "Lihat Kegiatan ›"
     };
     public bool AdaSolusi => Solusi != "";
+    /// <summary>Keterangan peraturan (tanggal ditetapkan, pokok) saat kursor diarahkan; null bila bukan catatan regulasi.</summary>
+    public string? KeteranganDasar => DasarHukum.Dari(Teks)?.Keterangan;
     public bool AdaTujuan => Tujuan != "";
     public int Urutan => Level switch { "Kesalahan" => 0, "Perhatian" => 1, _ => 2 };
     public string Ikon => Level switch { "Kesalahan" => "✖", "Perhatian" => "⚠", _ => "ℹ" };

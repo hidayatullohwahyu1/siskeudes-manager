@@ -122,7 +122,8 @@ public class BantuanView : UserControl
 
         sp.Children.Add(new TextBlock
         {
-            Text = $"Versi {typeof(BantuanView).Assembly.GetName().Version}  ·  Log: {Log.FilePath}",
+            Text = $"{TentangWindow.NamaAplikasi} versi {TentangWindow.Versi}  ·  dikembangkan oleh {TentangWindow.Pengembang}  ·  Bantuan › Tentang untuk ringkasan alur kerja, Bantuan › Dasar Hukum untuk peraturan  ·  Log: {Log.FilePath}",
+            TextWrapping = TextWrapping.Wrap,
             Style = (Style)Application.Current.FindResource("TeksRedup"),
             Margin = new Thickness(0, 16, 0, 0),
             FontSize = Huruf.Kecil

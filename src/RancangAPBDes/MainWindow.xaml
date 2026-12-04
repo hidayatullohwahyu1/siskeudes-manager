@@ -94,6 +94,9 @@
                 </MenuItem>
                 <MenuItem Header="_Bantuan">
                     <MenuItem Header="Petunjuk Penggunaan" Click="Bantuan_Click" InputGestureText="F1"/>
+                    <MenuItem Header="Dasar Hukum (PMK 82/2026, Permendes 11/2026, …)" Click="DasarHukum_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Tentang Siskeudes Manager Merden" Click="Tentang_Click"/>
                 </MenuItem>
             </Menu>
         </Border>
