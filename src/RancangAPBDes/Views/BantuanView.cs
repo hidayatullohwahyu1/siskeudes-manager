@@ -84,6 +84,7 @@ public class BantuanView : UserControl
 
         Bagian("Cara mengisi tabel",
             "Pilih baris di tabel, isinya tampil lengkap di bawah tabel.",
+            "Kotak Cari di kanan atas setiap tabel (Ctrl+F): ketik kode atau kata dari nama/uraian. Di daftar Kegiatan, pencarian menyisir semua bidang; pilih hasilnya lalu lanjut ke Paket › RAB. Esc untuk mengosongkan.",
             "Tambah (Insert) untuk data baru, Ubah (F2 atau klik dua kali) untuk mengubah, Hapus (Delete) untuk menghapus.",
             "Saat mengisi, tekan Simpan (Ctrl+S) untuk menyimpan atau Batal (Esc) untuk membatalkan.",
             "Tombol … di samping kode membuka daftar pilihan yang bisa dicari (rekening, referensi kegiatan).",

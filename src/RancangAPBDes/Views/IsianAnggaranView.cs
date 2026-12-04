@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using RancangAPBDes.Core;
 
@@ -230,6 +230,8 @@ public class IsianAnggaranView : UserControl
             Konteks = () => $"Sub Bidang {_sub}. {Lookup.NamaSubBidang(_sub ?? "")}",
             Daftar = () => S.Data?.Kegiatan,
             Tampilan = () => S.Data?.Kegiatan.Where(k => k.KodeSubBidang == _sub).OrderBy(k => k.NoUrut).ToList(),
+            TampilanSaatCari = () => S.Data?.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
+            KeteranganSaatCari = "hasil pencarian di semua sub bidang",
             BuatBaru = () => _sub == null ? null : new Kegiatan
             {
                 KodeSubBidang = _sub, NoUrut = NomorKegiatanBerikut(_sub), Lokasi = S.Desa.NamaDesa, Waktu = "12 Bulan"
@@ -278,7 +280,12 @@ public class IsianAnggaranView : UserControl
             new Isian { Label = "Satuan Keluaran", Path = "SatuanKeluaran", Jenis = JenisIsian.PilihanBebas, Pilihan = () => S.DaftarSatuan },
             new Isian { Label = "Catatan Musyawarah", Path = "Catatan", Jenis = JenisIsian.TeksPanjang, Penuh = true, Petunjuk = "Catatan hasil rapat (tidak diinput ke Siskeudes)" },
         });
-        hKeg.PilihanBerubah += o => { var k = o as Kegiatan; if (!ReferenceEquals(k, _keg)) { _keg = k; _paket = null; } };
+        hKeg.PilihanBerubah += o =>
+        {
+            var k = o as Kegiatan;
+            if (k != null && hKeg.Pencarian != "") _sub = k.KodeSubBidang; // hasil cari bisa dari sub bidang lain
+            if (!ReferenceEquals(k, _keg)) { _keg = k; _paket = null; }
+        };
         hKeg.TambahTombol("Paket Kegiatan ›", () => PindahTab(tab, 3), butuhUbah: false, butuhPilih: true, tip: "Buka tab Paket Kegiatan");
 
         var hPaket = BuatHalamanPaket(bisaUbah: true);
@@ -391,13 +398,20 @@ public class IsianAnggaranView : UserControl
             Kunci = o => ((Kegiatan)o).Id.ToString(),
             Syarat = () => S.Data == null ? "Belum ada skenario." : _bidangBelanja == null ? "Pilih bidang terlebih dahulu di tab Bidang." : null,
             Konteks = () => $"Bidang {_bidangBelanja}. {Lookup.NamaBidang(_bidangBelanja ?? "")}",
-            Tampilan = () => S.Data?.Kegiatan.Where(k => k.KodeSubBidang.Split('.')[0] == _bidangBelanja).OrderBy(k => k.Kode, KodeComparer.Instance).ToList()
+            Tampilan = () => S.Data?.Kegiatan.Where(k => k.KodeSubBidang.Split('.')[0] == _bidangBelanja).OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
+            TampilanSaatCari = () => S.Data?.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
+            KeteranganSaatCari = "hasil pencarian di semua bidang"
         };
         hKeg.Kolom.Add(new Kolom("Kd Kegiatan", "Kode", 90));
         hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 220, Bintang = 2 });
         hKeg.Kolom.Add(new Kolom { Judul = "Nama Pelaksana", Path = "Pelaksana", MinLebar = 130 });
         hKeg.Kolom.Add(new Kolom { Judul = "Pagu (Rp)", Path = "Total", Lebar = 130, Angka = true, Tebal = true, Format = "#,##0" });
-        hKeg.PilihanBerubah += o => { var k = o as Kegiatan; if (!ReferenceEquals(k, _keg)) { _keg = k; _paket = null; } };
+        hKeg.PilihanBerubah += o =>
+        {
+            var k = o as Kegiatan;
+            if (k != null) _bidangBelanja = k.KodeSubBidang.Split('.')[0]; // hasil cari bisa dari bidang lain
+            if (!ReferenceEquals(k, _keg)) { _keg = k; _paket = null; }
+        };
         hKeg.TambahTombol("Paket ›", () => PindahTab(tab, 2), butuhUbah: false, butuhPilih: true, tip: "Buka tab Paket");
 
         var hPaket = BuatHalamanPaket(bisaUbah: false);

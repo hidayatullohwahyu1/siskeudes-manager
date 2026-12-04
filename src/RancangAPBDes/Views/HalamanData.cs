@@ -70,6 +70,11 @@ public class HalamanData : UserControl
     public Func<IEnumerable?>? Tampilan { get; set; }
     /// <summary>Bila diisi, tampil kotak Cari di atas tabel; baris disaring dengan teks ini (mis. kode + nama).</summary>
     public Func<object, string>? TeksCari { get; set; }
+    /// <summary>Kotak Cari otomatis (dari isi kolom tabel) bila TeksCari tidak diisi. Default aktif.</summary>
+    public bool BisaCari { get; set; } = true;
+    /// <summary>Bila diisi, pencarian menyisir daftar ini (mis. semua kegiatan di semua bidang), bukan hanya yang sedang tampil.</summary>
+    public Func<IEnumerable?>? TampilanSaatCari { get; set; }
+    public string KeteranganSaatCari { get; set; } = "hasil pencarian";
     /// <summary>Teks pencarian saat ini (juga dipakai uji otomatis).</summary>
     public string Pencarian { get => _cari.Text; set => _cari.Text = value ?? ""; }
     public int JumlahTampil => _tabel.Items.Count;
@@ -123,6 +128,7 @@ public class HalamanData : UserControl
     object? _draf;
     bool _baru;
     public bool SedangMengisi { get; private set; }
+    static AppState S0 => AppState.Instance;
 
     public HalamanData()
     {
@@ -219,6 +225,11 @@ public class HalamanData : UserControl
     {
         if (_dibangun) return;
         _dibangun = true;
+        if (TeksCari == null && BisaCari && !TanpaTabel && Kolom.Count > 0)
+        {
+            var jalur = Kolom.Select(k => k.Path).Where(p => !string.IsNullOrEmpty(p)).Distinct().ToArray();
+            TeksCari = o => string.Join(" ", jalur.Select(p => NilaiJalur(o, p)));
+        }
 
         foreach (var k in Kolom)
         {
@@ -490,15 +501,36 @@ public class HalamanData : UserControl
 
     // ================================================================ data
 
+    /// <summary>Nilai properti (boleh bertingkat, mis. "Paket.Nama") sebagai teks untuk pencarian; angka ditulis #.##0.</summary>
+    static string NilaiJalur(object? o, string jalur)
+    {
+        foreach (var nama in jalur.Split('.'))
+        {
+            if (o == null) return "";
+            o = o.GetType().GetProperty(nama)?.GetValue(o);
+        }
+        return o switch
+        {
+            null => "",
+            decimal d => d.ToString("#,##0.##", Budaya.Id) + " " + d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+            double d => d.ToString("#,##0.##", Budaya.Id),
+            int i => i.ToString(),
+            bool => "",
+            _ => o.ToString() ?? ""
+        };
+    }
+
     public void Segarkan()
     {
         if (!_dibangun || SedangMengisi) return;
         try
         {
-            var konteks = Konteks?.Invoke();
+            bool cariLuas = TeksCari != null && TampilanSaatCari != null && _cari.Text.Trim() != "" && S0.Data != null;
+            var konteks = cariLuas ? KeteranganSaatCari : Konteks?.Invoke();
             _konteks.Text = string.IsNullOrWhiteSpace(konteks) ? JudulData : $"{JudulData}  ·  {konteks}";
+            if (TeksCari != null && TampilanSaatCari != null && S0.Data != null) _panelCari.Visibility = Visibility.Visible;
 
-            var syarat = Syarat?.Invoke();
+            var syarat = cariLuas ? null : Syarat?.Invoke();
             var kunciLama = _tabel.SelectedItem is { } lama ? (Kunci?.Invoke(lama) ?? null) : null;
             var objLama = _tabel.SelectedItem;
             if (syarat != null)
@@ -511,7 +543,7 @@ public class HalamanData : UserControl
             }
             else
             {
-                var items = (Tampilan ?? (() => Daftar()))();
+                var items = cariLuas ? TampilanSaatCari!() : (Tampilan ?? (() => Daftar()))();
                 _panelCari.Visibility = TeksCari != null ? Visibility.Visible : Visibility.Collapsed;
                 var kata = TeksCari == null ? Array.Empty<string>() : _cari.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 if (items != null && kata.Length > 0)

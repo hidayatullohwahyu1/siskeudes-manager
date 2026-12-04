@@ -501,6 +501,22 @@ public static class UjiOtomatis
                         AuditTampilan.Periksa(w, $"{nama}/isian {bagian}.{tab}");
                         if (nama == "1366x768") AuditTampilan.KlikSemua(w, $"isian {bagian}.{tab}");
                     }
+                    // Kotak Cari di Belanja › Kegiatan: cari dengan kode dan dengan kata dari nama kegiatan.
+                    iv.Buka(2, 1); Tunggu();
+                    var hb = iv.HalamanAktif!;
+                    int semuaKeg = hb.JumlahTampil;
+                    var contoh = S.Data!.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).Last();
+                    hb.Pencarian = contoh.Kode; Tunggu();
+                    Cek(hb.JumlahTampil >= 1 && hb.JumlahTampil < S.Data!.Kegiatan.Count, $"{nama}: Belanja › cari kode {contoh.Kode} di semua bidang ({hb.JumlahTampil} dari {S.Data!.Kegiatan.Count})");
+                    var kataNama = contoh.Nama.Split(' ', StringSplitOptions.RemoveEmptyEntries).OrderByDescending(x => x.Length).First();
+                    hb.Pencarian = kataNama.ToLowerInvariant(); Tunggu();
+                    Cek(hb.JumlahTampil >= 1, $"{nama}: Belanja › cari kata \"{kataNama.ToLowerInvariant()}\" ({hb.JumlahTampil})");
+                    if (nama == "1366x768") Render(w, Path.Combine(folder, $"{nama}_belanja_cari.png"));
+                    AuditTampilan.Periksa(w, $"{nama}/belanja cari");
+                    hb.Pencarian = "zzzzqq"; Tunggu();
+                    AuditTampilan.Periksa(w, $"{nama}/belanja cari tanpa hasil");
+                    hb.Pencarian = ""; Tunggu();
+                    Cek(hb.JumlahTampil >= 1, $"{nama}: Belanja › kosongkan pencarian, daftar bidang terpilih tampil lagi");
                     // Alur Ubah → Simpan pada kegiatan dan rincian RAB tanpa mengubah nilai
                     iv.Buka(0, 2); Tunggu();
                     var total = S.Hasil!.TotalBelanja;
