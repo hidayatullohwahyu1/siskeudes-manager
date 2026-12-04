@@ -156,7 +156,7 @@ public static class ImporSiskeudes
                 if (j.Contains("HARGA")) harga = c;
                 else if (j.Contains("JUMLAH") || j.Contains("ANGGARAN")) jml = c;
                 else if (j.Contains("VOL")) vol = c;
-                else if (Regex.IsMatch(j, @"\bSAT\b")) sat = c;
+                else if (j.StartsWith("SATUAN") || Regex.IsMatch(j, @"\bSAT\b")) sat = c; // kolom satuan terpisah (mis. ekspor APP APBDes)
             }
             return jml > 0 ? new Kolom(vol, sat, harga, jml) : null;
         }

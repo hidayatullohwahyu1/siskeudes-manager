@@ -109,7 +109,7 @@ public static class EksporAppApbdes
             k.Lembar = NamaLembar($"{k.Kode} {nama}", dipakai);
             k.BarisTotal = LembarRab(wb.AddWorksheet(k.Lembar), k, info.Tahun, namaDesa, awalan, desa, tgl);
         }
-        int barisPendapatan = LembarPendapatanPembiayaan(wb.AddWorksheet(LembarPendapatan), dSemula, d, info.Tahun, kop, awalan, desa, tgl);
+        int barisPendapatan = LembarPendapatanPembiayaan(wb.AddWorksheet(LembarPendapatan), dSemula, d, info.Tahun, kop, awalan, desa, tgl, 10 + kegiatan.Count);
 
         int totRingkas = Ringkasan(ringkas, kegiatan, info, infoSemula, kop, awalan, desa, tgl);
         int totTracking = Tracking(tracking, kegiatan, info.Tahun, kop);
@@ -123,22 +123,26 @@ public static class EksporAppApbdes
 
     // ------------------------------------------------------------------ RAB per kegiatan
 
+    // Kolom lembar RAB & Pendapatan: volume dan satuan terpisah; JUMLAH = VOLUME × HARGA SATUAN (rumus Excel).
+    const int KVolS = 4, KSatS = 5, KHargaS = 6, KJmlS = 7, KVolM = 8, KSatM = 9, KHargaM = 10, KJmlM = 11, KSelisih = 12, KReal = 13, KSisa = 14, KPersen = 15;
+    const string HJmlS = "G", HJmlM = "K", HReal = "M";
+
     static int LembarRab(IXLWorksheet ws, BarisKegiatan k, int tahun, string namaDesa, string awalan, DataDesa desa, string tgl)
     {
         ws.TabColor = BiruMuda;
         var info = k.Info;
         var bid = info.KodeSubBidang.Split('.')[0];
-        Judul(ws, 1, 10, $"PEMERINTAH DESA {namaDesa}", 14, Biru);
-        Judul(ws, 2, 10, $"{awalan}RENCANA ANGGARAN BIAYA (RAB) TAHUN ANGGARAN {tahun}", 11, XLColor.FromHtml("#333333"));
+        Judul(ws, 1, KPersen, $"PEMERINTAH DESA {namaDesa}", 14, Biru);
+        Judul(ws, 2, KPersen, $"{awalan}RENCANA ANGGARAN BIAYA (RAB) TAHUN ANGGARAN {tahun}", 11, XLColor.FromHtml("#333333"));
         Tautan(ws.Range(3, 1, 3, 2), "📊 Ringkasan", LembarRingkasan, BiruMuda);
-        Tautan(ws.Range(3, 4, 3, 5), "🏠 Beranda", LembarBeranda, Biru);
-        Tautan(ws.Range(3, 7, 3, 8), "📅 Tracking Triwulan", LembarTracking, Teal);
+        Tautan(ws.Range(3, 4, 3, 6), "🏠 Beranda", LembarBeranda, Biru);
+        Tautan(ws.Range(3, 8, 3, 10), "📅 Tracking Triwulan", LembarTracking, Teal);
         void Info(int r, string label, string isi)
         {
             ws.Cell(r, 1).Value = label; ws.Cell(r, 2).Value = ":"; ws.Cell(r, 3).Value = isi;
             ws.Range(r, 1, r, 2).Style.Font.Bold = true;
             ws.Range(r, 1, r, 2).Style.Font.FontColor = XLColor.FromHtml("#2F3542");
-            ws.Range(r, 3, r, 10).Merge().Style.Font.FontColor = XLColor.FromHtml("#111111");
+            ws.Range(r, 3, r, KSelisih).Merge().Style.Font.FontColor = XLColor.FromHtml("#111111");
         }
         Info(4, "Bidang", $"{bid}. BIDANG {Lookup.NamaBidang(bid).Replace("Bidang ", "", StringComparison.OrdinalIgnoreCase).ToUpperInvariant()}");
         Info(5, "Sub Bidang", $"{info.KodeSubBidang}. {Lookup.NamaSubBidang(info.KodeSubBidang)}");
@@ -149,20 +153,21 @@ public static class EksporAppApbdes
 
         string[] kepala =
         {
-            "KODE REKENING", "URAIAN KEGIATAN / AKUN / RINCIAN", "SUMBER DANA", "VOLUME SEMULA", "HARGA SATUAN SEMULA (Rp)",
-            "JUMLAH SEMULA (Rp)", "VOLUME MENJADI", "HARGA SATUAN MENJADI (Rp)", "JUMLAH MENJADI (Rp)",
+            "KODE REKENING", "URAIAN KEGIATAN / AKUN / RINCIAN", "SUMBER DANA",
+            "VOLUME SEMULA", "SATUAN SEMULA", "HARGA SATUAN SEMULA (Rp)", "JUMLAH SEMULA (Rp)",
+            "VOLUME MENJADI", "SATUAN MENJADI", "HARGA SATUAN MENJADI (Rp)", "JUMLAH MENJADI (Rp)",
             "BERTAMBAH / (BERKURANG) (Rp)", "REALISASI BELANJA (Rp)", "SISA PAGU (Rp)", "% PENYERAPAN"
         };
-        KepalaTabel(ws, 10, kepala, 11);
+        KepalaTabel(ws, 10, kepala, KReal);
+        ws.Row(10).Height = 42;
 
         int b = 11;
-        var rinciDi = new Dictionary<int, List<int>>(); // baris induk → baris rincian di bawahnya (untuk realisasi)
+        var rinciDi = new Dictionary<int, List<int>>(); // baris induk → baris rincian di bawahnya
         var induk = new List<int>();
-        void Baris(string kode, string uraian, decimal a, decimal m, XLColor latar, XLColor warna)
+        void Baris(string kode, string uraian, XLColor latar, XLColor warna)
         {
             ws.Cell(b, 1).Value = kode; ws.Cell(b, 2).Value = uraian;
-            ws.Cell(b, 6).Value = a; ws.Cell(b, 9).Value = m;
-            var r = ws.Range(b, 1, b, 10);
+            var r = ws.Range(b, 1, b, KSelisih);
             r.Style.Font.Bold = true; r.Style.Fill.BackgroundColor = latar; r.Style.Font.FontColor = warna;
             induk.Add(b); rinciDi[b] = new();
             b++;
@@ -171,37 +176,36 @@ public static class EksporAppApbdes
 
         var ka = k.Semula; var kb = k.Menjadi;
         int belanja = b;
-        Baris("5.", "BELANJA", ka?.Total ?? 0, kb?.Total ?? 0, BarisBelanja, XLColor.FromHtml("#002060"));
+        Baris("5.", "BELANJA", BarisBelanja, XLColor.FromHtml("#002060"));
         int nPaket = Math.Max(ka?.Paket.Count ?? 0, kb?.Paket.Count ?? 0);
         for (int i = 0; i < nPaket; i++)
         {
             var pa = ka != null && i < ka.Paket.Count ? ka.Paket[i] : null;
             var pb = kb != null && i < kb.Paket.Count ? kb.Paket[i] : null;
             int awalPaket = induk.Count;
-            Baris("", $"{i + 1:00}. {(pb ?? pa)!.Nama}", pa?.Total ?? 0, pb?.Total ?? 0, BarisInduk, XLColor.FromHtml("#333333"));
+            Baris("", $"{i + 1:00}. {(pb ?? pa)!.Nama}", BarisInduk, XLColor.FromHtml("#333333"));
             var ra = pa?.Rincian.ToList() ?? new();
             var rb = pb?.Rincian.ToList() ?? new();
             var semuaRek = ra.Concat(rb).Select(x => x.KodeRekening).Distinct().ToList();
             foreach (var obj in semuaRek.Select(x => string.Join('.', x.Split('.').Take(3))).Distinct().OrderBy(x => x, KodeComparer.Instance))
             {
                 int awalObj = induk.Count;
-                Baris(obj + ".", Lookup.NamaRekening(obj), ra.Where(x => Batas.Cocok(x.KodeRekening, obj)).Sum(x => x.Jumlah),
-                    rb.Where(x => Batas.Cocok(x.KodeRekening, obj)).Sum(x => x.Jumlah), BarisInduk, XLColor.FromHtml("#333333"));
+                Baris(obj + ".", Lookup.NamaRekening(obj), BarisInduk, XLColor.FromHtml("#333333"));
                 foreach (var rek in semuaRek.Where(x => Batas.Cocok(x, obj) && x != obj).OrderBy(x => x, KodeComparer.Instance))
                 {
                     var la = ra.Where(x => x.KodeRekening == rek).ToList();
                     var lb = rb.Where(x => x.KodeRekening == rek).ToList();
                     int awalRek = induk.Count;
-                    Baris(rek + ".", Lookup.NamaRekening(rek), la.Sum(x => x.Jumlah), lb.Sum(x => x.Jumlah), BarisInduk, XLColor.FromHtml("#333333"));
+                    Baris(rek + ".", Lookup.NamaRekening(rek), BarisInduk, XLColor.FromHtml("#333333"));
                     int n = 1;
                     foreach (var (x, y) in EksporSiskeudes.Pasangkan(la, lb))
                     {
                         var z = (y ?? x)!;
                         ws.Cell(b, 2).Value = $"{n++:00}. {z.Uraian}";
                         ws.Cell(b, 3).Value = string.IsNullOrWhiteSpace(z.SumberDana) ? (pb ?? pa)!.SumberDana : z.SumberDana;
-                        Rinci(ws, b, 4, x, z.Satuan);
-                        Rinci(ws, b, 7, y, z.Satuan);
-                        ws.Cell(b, 11).Style.Fill.BackgroundColor = Isian;
+                        Rinci(ws, b, KVolS, x, z.Satuan);
+                        Rinci(ws, b, KVolM, y, z.Satuan);
+                        ws.Cell(b, KReal).Style.Fill.BackgroundColor = Isian;
                         CatatRinci(b);
                         b++;
                     }
@@ -213,45 +217,52 @@ public static class EksporAppApbdes
         }
         int total = b;
         ws.Cell(b, 1).Value = "JUMLAH TOTAL (Rp)";
-        ws.Range(b, 1, b, 5).Merge();
-        ws.Cell(b, 6).Value = ka?.Total ?? 0;
-        ws.Cell(b, 9).Value = kb?.Total ?? 0;
-        ws.Cell(b, 11).FormulaA1 = $"K{belanja}";
-        var tot = ws.Range(b, 1, b, 13);
+        ws.Range(b, 1, b, KHargaS).Merge();
+        ws.Cell(b, KJmlS).FormulaA1 = $"{HJmlS}{belanja}";
+        ws.Cell(b, KJmlM).FormulaA1 = $"{HJmlM}{belanja}";
+        ws.Cell(b, KReal).FormulaA1 = $"{HReal}{belanja}";
+        var tot = ws.Range(b, 1, b, KPersen);
         tot.Style.Font.Bold = true; tot.Style.Fill.BackgroundColor = BarisTotal;
         tot.Style.Border.TopBorder = XLBorderStyleValues.Double; tot.Style.Border.BottomBorder = XLBorderStyleValues.Double;
         ws.Cell(b, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
-        // Rumus: selisih, realisasi induk (jumlah rincian di bawahnya), sisa pagu, % penyerapan.
+        // Baris induk: jumlah semula, menjadi, dan realisasi = SUM rincian di bawahnya.
+        foreach (var (r, anak) in rinciDi)
+        {
+            ws.Cell(r, KJmlS).FormulaA1 = Jumlahkan(anak, HJmlS);
+            ws.Cell(r, KJmlM).FormulaA1 = Jumlahkan(anak, HJmlM);
+            ws.Cell(r, KReal).FormulaA1 = Jumlahkan(anak, HReal);
+        }
+        // Selisih, sisa pagu, % penyerapan.
         for (int r = 11; r <= total; r++)
         {
-            ws.Cell(r, 10).FormulaA1 = $"I{r}-F{r}";
-            if (rinciDi.TryGetValue(r, out var anak))
-                ws.Cell(r, 11).FormulaA1 = anak.Count == 0 ? "0" : "SUM(" + string.Join(",", Rentang(anak, "K")) + ")";
-            ws.Cell(r, 12).FormulaA1 = $"I{r}-K{r}";
-            ws.Cell(r, 13).FormulaA1 = $"IF(I{r}>0,K{r}/I{r},0)";
+            ws.Cell(r, KSelisih).FormulaA1 = $"K{r}-G{r}";
+            ws.Cell(r, KSisa).FormulaA1 = $"K{r}-M{r}";
+            ws.Cell(r, KPersen).FormulaA1 = $"IF(K{r}>0,M{r}/K{r},0)";
         }
-        var isi = ws.Range(11, 1, total, 13);
+        var isi = ws.Range(11, 1, total, KPersen);
         isi.Style.Border.OutsideBorder = XLBorderStyleValues.Thin; isi.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         isi.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         ws.Range(11, 1, total, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        ws.Range(11, 3, total, 4).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        ws.Range(11, 7, total, 7).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        foreach (var c in new[] { 5, 6, 8, 9, 10, 11, 12 }) ws.Range(11, c, total, c).Style.NumberFormat.Format = FmtRp;
-        ws.Range(11, 13, total, 13).Style.NumberFormat.Format = "0.00%";
-        foreach (var c in new[] { 5, 6, 8, 9, 10, 11, 12, 13 }) ws.Range(11, c, total, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-        ws.Range(11, 4, total, 4).Style.NumberFormat.Format = "@";
-        ws.Range(11, 7, total, 7).Style.NumberFormat.Format = "@";
+        ws.Range(11, 3, total, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        foreach (var c in new[] { KSatS, KSatM }) { ws.Range(11, c, total, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left; ws.Range(11, c, total, c).Style.Alignment.Indent = 1; }
+        foreach (var c in new[] { KHargaS, KJmlS, KHargaM, KJmlM, KSelisih, KReal, KSisa }) ws.Range(11, c, total, c).Style.NumberFormat.Format = FmtRp;
+        ws.Range(11, KPersen, total, KPersen).Style.NumberFormat.Format = "0.00%";
+        foreach (var c in new[] { KVolS, KHargaS, KJmlS, KVolM, KHargaM, KJmlM, KSelisih, KReal, KSisa, KPersen })
+            ws.Range(11, c, total, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         ws.Column(2).Style.Alignment.WrapText = true;
-        Lebar(ws, 16, 42, 14, 12, 18, 20, 14, 18, 20, 22, 20, 18, 16);
-        TinggiOtomatis(ws, 11, total, (2, 42));
+        Lebar(ws, 18, 40, 11, 10, 10, 15, 17, 10, 10, 15, 17, 19, 17, 17, 12);
+        TinggiOtomatis(ws, 11, total, (2, 40));
 
-        TandaTangan(ws, total + 3, new[] { 2, 5, 8 }, desa, tgl,
+        TandaTangan(ws, total + 3, new[] { 2, 6, 10 }, desa, tgl,
             ("Pelaksana Kegiatan Anggaran (PKA),", string.IsNullOrWhiteSpace(info.Pelaksana) ? "(............................)" : info.Pelaksana.ToUpperInvariant()));
         ws.SheetView.FreezeRows(10);
-        AturCetak(ws, 10, 13);
+        AturCetak(ws, 10, KPersen);
         return total;
     }
+
+    /// <summary>Rumus SUM untuk sekumpulan baris (baris berurutan digabung menjadi rentang).</summary>
+    static string Jumlahkan(List<int> baris, string kolom) => baris.Count == 0 ? "0" : "SUM(" + string.Join(",", Rentang(baris, kolom)) + ")";
 
     static IEnumerable<string> Rentang(List<int> baris, string kolom)
     {
@@ -265,12 +276,19 @@ public static class EksporAppApbdes
         }
     }
 
-    static void Rinci(IXLWorksheet ws, int baris, int kolom, RincianAnggaran? r, string satuan)
+    /// <summary>Volume (angka) | Satuan | Harga Satuan | Jumlah = Volume × Harga (rumus).</summary>
+    static void Rinci(IXLWorksheet ws, int baris, int kolomVolume, RincianAnggaran? r, string satuan)
     {
-        if (r == null) { ws.Cell(baris, kolom).Value = "-"; ws.Cell(baris, kolom + 1).Value = 0; ws.Cell(baris, kolom + 2).Value = 0; return; }
-        ws.Cell(baris, kolom).Value = $"{r.Volume.ToString("#,##0.##", new CultureInfo("id-ID"))} {(string.IsNullOrWhiteSpace(r.Satuan) ? satuan : r.Satuan)}".Trim();
-        ws.Cell(baris, kolom + 1).Value = r.HargaSatuan;
-        ws.Cell(baris, kolom + 2).Value = r.Jumlah;
+        var vol = ws.Cell(baris, kolomVolume);
+        var harga = ws.Cell(baris, kolomVolume + 2);
+        if (r != null)
+        {
+            vol.Value = r.Volume;
+            vol.Style.NumberFormat.Format = r.Volume == Math.Truncate(r.Volume) ? "#,##0" : "#,##0.##";
+            ws.Cell(baris, kolomVolume + 1).Value = string.IsNullOrWhiteSpace(r.Satuan) ? satuan : r.Satuan;
+            harga.Value = r.HargaSatuan;
+        }
+        ws.Cell(baris, kolomVolume + 3).FormulaA1 = $"{vol.Address.ToStringRelative()}*{harga.Address.ToStringRelative()}";
     }
 
     // ------------------------------------------------------------------ Ringkasan APBDes
@@ -302,8 +320,8 @@ public static class EksporAppApbdes
             ws.Cell(r, 3).Value = k.Info.Nama;
             ws.Cell(r, 4).Value = k.Info.Waktu;
             ws.Cell(r, 5).Value = k.Info.Pelaksana;
-            ws.Cell(r, 6).FormulaA1 = $"{lb}!F{k.BarisTotal}";
-            ws.Cell(r, 7).FormulaA1 = $"{lb}!I{k.BarisTotal}";
+            ws.Cell(r, 6).FormulaA1 = $"{lb}!G{k.BarisTotal}";
+            ws.Cell(r, 7).FormulaA1 = $"{lb}!K{k.BarisTotal}";
             ws.Cell(r, 8).FormulaA1 = $"G{r}-F{r}";
             ws.Cell(r, 9).Value = "Buka Detail RAB >>";
             ws.Cell(r, 9).SetHyperlink(new XLHyperlink($"{lb}!A1"));
@@ -373,7 +391,7 @@ public static class EksporAppApbdes
             ws.Cell(r, 2).Value = k.Kode + ".";
             ws.Cell(r, 3).Value = k.Info.Nama;
             ws.Cell(r, 4).Value = k.Info.Pelaksana;
-            ws.Cell(r, 5).FormulaA1 = $"{Kutip(k.Lembar)}!I{k.BarisTotal}";
+            ws.Cell(r, 5).FormulaA1 = $"{Kutip(k.Lembar)}!K{k.BarisTotal}";
             for (int c = 6; c <= 9; c++) ws.Cell(r, c).Value = 0;
             ws.Cell(r, 10).FormulaA1 = $"SUM(F{r}:I{r})";
             ws.Cell(r, 11).FormulaA1 = $"E{r}-J{r}";
@@ -485,7 +503,7 @@ public static class EksporAppApbdes
         Kartu(ws, 6, 13, 14, "SISA ANGGARAN KAS DESA", $"{tr}!K{totTracking}", Ungu, FmtKartu);
         Kartu(ws, 10, 11, 12, "% PENYERAPAN TOTAL DESA", $"{tr}!L{totTracking}", Merah, "0.0%");
         Kartu(ws, 10, 13, 14, "JUMLAH KEGIATAN", keg.Count == 0 ? "0" : $"COUNTA({rk}!B10:B{totRingkas - 1})", Teal, "0");
-        Kartu(ws, 10, 5, 6, "TOTAL PENDAPATAN", $"{Kutip(LembarPendapatan)}!I{barisPendapatan}", Hijau, FmtKartu);
+        Kartu(ws, 10, 5, 6, "TOTAL PENDAPATAN", $"{Kutip(LembarPendapatan)}!K{barisPendapatan}", Hijau, FmtKartu);
         Kartu(ws, 10, 7, 8, "TOTAL BELANJA", $"{rk}!G{totRingkas}", BiruMuda, FmtKartu);
         Kartu(ws, 10, 9, 10, "SURPLUS / (DEFISIT)", $"E11-G11", Oranye, FmtKartu);
 
@@ -602,20 +620,25 @@ public static class EksporAppApbdes
 
     // ------------------------------------------------------------------ Pendapatan & Pembiayaan
 
-    static int LembarPendapatanPembiayaan(IXLWorksheet ws, DataSkenario a, DataSkenario m, int tahun, string kop, string awalan, DataDesa desa, string tgl)
+    static int LembarPendapatanPembiayaan(IXLWorksheet ws, DataSkenario a, DataSkenario m, int tahun, string kop, string awalan, DataDesa desa, string tgl, int totRingkas)
     {
         ws.TabColor = Hijau;
-        Judul(ws, 1, 10, kop, 14, Biru);
-        Judul(ws, 2, 10, $"{awalan}RENCANA ANGGARAN PENDAPATAN DAN PEMBIAYAAN TAHUN ANGGARAN {tahun}", 11, XLColor.FromHtml("#333333"));
+        Judul(ws, 1, KSelisih, kop, 14, Biru);
+        Judul(ws, 2, KSelisih, $"{awalan}RENCANA ANGGARAN PENDAPATAN DAN PEMBIAYAAN TAHUN ANGGARAN {tahun}", 11, XLColor.FromHtml("#333333"));
         Tautan(ws.Range(3, 1, 3, 2), "📊 Ringkasan", LembarRingkasan, BiruMuda);
-        Tautan(ws.Range(3, 4, 3, 5), "🏠 Beranda", LembarBeranda, Biru);
+        Tautan(ws.Range(3, 4, 3, 6), "🏠 Beranda", LembarBeranda, Biru);
         string[] kepala =
         {
-            "KODE REKENING", "URAIAN", "SUMBER DANA", "VOLUME SEMULA", "HARGA SATUAN SEMULA (Rp)", "JUMLAH SEMULA (Rp)",
-            "VOLUME MENJADI", "HARGA SATUAN MENJADI (Rp)", "JUMLAH MENJADI (Rp)", "BERTAMBAH / (BERKURANG) (Rp)"
+            "KODE REKENING", "URAIAN", "SUMBER DANA",
+            "VOLUME SEMULA", "SATUAN SEMULA", "HARGA SATUAN SEMULA (Rp)", "JUMLAH SEMULA (Rp)",
+            "VOLUME MENJADI", "SATUAN MENJADI", "HARGA SATUAN MENJADI (Rp)", "JUMLAH MENJADI (Rp)", "BERTAMBAH / (BERKURANG) (Rp)"
         };
         KepalaTabel(ws, 5, kepala, 99);
-        int b = 6, barisPdpt = 6;
+        ws.Row(5).Height = 42;
+        int b = 6;
+        var bagianBaris = new Dictionary<string, int>(); // "4" / "6.1" / "6.2" → baris judul bagian
+        var induk = new List<(int Baris, string Kode)>();
+        var rinci = new List<(int Baris, string Kode)>();
         var bagian = new (string Kode, string Uraian, IEnumerable<RincianAnggaran> A, IEnumerable<RincianAnggaran> M)[]
         {
             ("4", "PENDAPATAN", a.Pendapatan, m.Pendapatan),
@@ -625,10 +648,10 @@ public static class EksporAppApbdes
         foreach (var (awal, uraian, sa, sm) in bagian)
         {
             var la = sa.ToList(); var lm = sm.ToList();
-            if (awal == "4") barisPdpt = b;
+            bagianBaris[awal] = b;
+            induk.Add((b, awal));
             ws.Cell(b, 1).Value = awal + "."; ws.Cell(b, 2).Value = uraian;
-            ws.Cell(b, 6).Value = la.Sum(x => x.Jumlah); ws.Cell(b, 9).Value = lm.Sum(x => x.Jumlah);
-            var h = ws.Range(b, 1, b, 10);
+            var h = ws.Range(b, 1, b, KSelisih);
             h.Style.Font.Bold = true; h.Style.Fill.BackgroundColor = BarisBelanja; h.Style.Font.FontColor = XLColor.FromHtml("#002060");
             b++;
             int tk = awal.Split('.').Length;
@@ -638,9 +661,8 @@ public static class EksporAppApbdes
             foreach (var k in tingkat)
             {
                 ws.Cell(b, 1).Value = k + "."; ws.Cell(b, 2).Value = Lookup.NamaRekening(k);
-                ws.Cell(b, 6).Value = la.Where(x => Batas.Cocok(x.KodeRekening, k)).Sum(x => x.Jumlah);
-                ws.Cell(b, 9).Value = lm.Where(x => Batas.Cocok(x.KodeRekening, k)).Sum(x => x.Jumlah);
-                ws.Range(b, 1, b, 10).Style.Font.Bold = true; ws.Range(b, 1, b, 10).Style.Fill.BackgroundColor = BarisInduk;
+                ws.Range(b, 1, b, KSelisih).Style.Font.Bold = true; ws.Range(b, 1, b, KSelisih).Style.Fill.BackgroundColor = BarisInduk;
+                induk.Add((b, k));
                 b++;
                 if (k.Split('.').Length != 4) continue;
                 int n = 1;
@@ -649,49 +671,55 @@ public static class EksporAppApbdes
                     var z = (y ?? x)!;
                     ws.Cell(b, 2).Value = $"{n++:00}. {z.Uraian}";
                     ws.Cell(b, 3).Value = z.SumberDana;
-                    Rinci(ws, b, 4, x, z.Satuan);
-                    Rinci(ws, b, 7, y, z.Satuan);
+                    Rinci(ws, b, KVolS, x, z.Satuan);
+                    Rinci(ws, b, KVolM, y, z.Satuan);
+                    rinci.Add((b, k));
                     b++;
                 }
             }
         }
-        // Pembiayaan netto & SiLPA berjalan.
-        decimal Pdpt(DataSkenario s) => s.Pendapatan.Sum(x => x.Jumlah);
-        decimal Bel(DataSkenario s) => s.Kegiatan.Sum(x => x.Total);
-        decimal Net(DataSkenario s) => s.PenerimaanPembiayaan.Sum(x => x.Jumlah) - s.PengeluaranPembiayaan.Sum(x => x.Jumlah);
-        void Rekap(string teks, decimal va, decimal vm)
+        // Baris induk = SUM rincian yang kodenya berawalan kode induk.
+        foreach (var (baris, kode) in induk)
         {
-            ws.Cell(b, 1).Value = teks; ws.Range(b, 1, b, 5).Merge();
-            ws.Cell(b, 6).Value = va; ws.Cell(b, 9).Value = vm;
-            var t = ws.Range(b, 1, b, 10);
+            var anak = rinci.Where(x => Batas.Cocok(x.Kode, kode)).Select(x => x.Baris).ToList();
+            ws.Cell(baris, KJmlS).FormulaA1 = Jumlahkan(anak, HJmlS);
+            ws.Cell(baris, KJmlM).FormulaA1 = Jumlahkan(anak, HJmlM);
+        }
+
+        // Rekapitulasi APBDes (semua rumus).
+        var rk = Kutip(LembarRingkasan);
+        int p4 = bagianBaris["4"], p61 = bagianBaris["6.1"], p62 = bagianBaris["6.2"];
+        int awalRekap = b;
+        void Rekap(string teks, string rumusSemula, string rumusMenjadi)
+        {
+            ws.Cell(b, 1).Value = teks; ws.Range(b, 1, b, KHargaS).Merge();
+            ws.Cell(b, KJmlS).FormulaA1 = rumusSemula; ws.Cell(b, KJmlM).FormulaA1 = rumusMenjadi;
+            var t = ws.Range(b, 1, b, KSelisih);
             t.Style.Font.Bold = true; t.Style.Fill.BackgroundColor = BarisTotal;
             b++;
         }
-        int awalRekap = b;
-        Rekap("JUMLAH PENDAPATAN", Pdpt(a), Pdpt(m));
-        Rekap("JUMLAH BELANJA", Bel(a), Bel(m));
-        Rekap("SURPLUS / (DEFISIT)", Pdpt(a) - Bel(a), Pdpt(m) - Bel(m));
-        Rekap("PEMBIAYAAN NETTO", Net(a), Net(m));
-        Rekap("SISA LEBIH PEMBIAYAAN ANGGARAN TAHUN BERJALAN", Pdpt(a) - Bel(a) + Net(a), Pdpt(m) - Bel(m) + Net(m));
-        ws.Range(awalRekap, 1, awalRekap, 10).Style.Border.TopBorder = XLBorderStyleValues.Double;
+        int rP = b; Rekap("JUMLAH PENDAPATAN", $"G{p4}", $"K{p4}");
+        int rB = b; Rekap("JUMLAH BELANJA", $"{rk}!F{totRingkas}", $"{rk}!G{totRingkas}");
+        int rS = b; Rekap("SURPLUS / (DEFISIT)", $"G{rP}-G{rB}", $"K{rP}-K{rB}");
+        int rN = b; Rekap("PEMBIAYAAN NETTO", $"G{p61}-G{p62}", $"K{p61}-K{p62}");
+        Rekap("SISA LEBIH PEMBIAYAAN ANGGARAN TAHUN BERJALAN", $"G{rS}+G{rN}", $"K{rS}+K{rN}");
+        ws.Range(awalRekap, 1, awalRekap, KSelisih).Style.Border.TopBorder = XLBorderStyleValues.Double;
 
-        for (int r = 6; r < b; r++) ws.Cell(r, 10).FormulaA1 = $"I{r}-F{r}";
-        var isi = ws.Range(6, 1, b - 1, 10);
+        for (int r = 6; r < b; r++) ws.Cell(r, KSelisih).FormulaA1 = $"K{r}-G{r}";
+        var isi = ws.Range(6, 1, b - 1, KSelisih);
         isi.Style.Border.OutsideBorder = XLBorderStyleValues.Thin; isi.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         isi.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         ws.Range(6, 1, b - 1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        ws.Range(6, 3, b - 1, 4).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        ws.Range(6, 7, b - 1, 7).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        foreach (var c in new[] { 5, 6, 8, 9, 10 }) ws.Range(6, c, b - 1, c).Style.NumberFormat.Format = FmtRp;
-        ws.Range(6, 4, b - 1, 4).Style.NumberFormat.Format = "@";
-        ws.Range(6, 7, b - 1, 7).Style.NumberFormat.Format = "@";
+        ws.Range(6, 3, b - 1, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        foreach (var c in new[] { KHargaS, KJmlS, KHargaM, KJmlM, KSelisih }) ws.Range(6, c, b - 1, c).Style.NumberFormat.Format = FmtRp;
+        foreach (var c in new[] { KVolS, KHargaS, KJmlS, KVolM, KHargaM, KJmlM, KSelisih }) ws.Range(6, c, b - 1, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         ws.Column(2).Style.Alignment.WrapText = true;
-        Lebar(ws, 16, 46, 12, 12, 18, 20, 12, 18, 20, 22);
-        TinggiOtomatis(ws, 6, b - 1, (2, 46));
-        TandaTangan(ws, b + 2, new[] { 2, 5, 8 }, desa, tgl, ("Kaur Keuangan,", string.IsNullOrWhiteSpace(desa.KaurKeuangan) ? "(............................)" : desa.KaurKeuangan.ToUpperInvariant()));
+        Lebar(ws, 14, 44, 11, 10, 10, 15, 17, 10, 10, 15, 17, 19);
+        TinggiOtomatis(ws, 6, b - 1, (2, 44));
+        TandaTangan(ws, b + 2, new[] { 2, 6, 10 }, desa, tgl, ("Kaur Keuangan,", string.IsNullOrWhiteSpace(desa.KaurKeuangan) ? "(............................)" : desa.KaurKeuangan.ToUpperInvariant()));
         ws.SheetView.FreezeRows(5);
-        AturCetak(ws, 5, 10);
-        return barisPdpt;
+        AturCetak(ws, 5, KSelisih);
+        return p4;
     }
 
     // ------------------------------------------------------------------ bantu

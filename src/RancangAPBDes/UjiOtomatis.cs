@@ -203,11 +203,23 @@ public static class UjiOtomatis
                 .Select(h => h.InternalAddress.Split('!')[0].Trim('\'').Replace("''", "'")).Where(n => !lembar.Contains(n)).ToList();
             Cek(tautanRusak.Count == 0, $"APP APBDes ({nama}): semua tautan navigasi menuju lembar yang ada" + (tautanRusak.Count > 0 ? " — " + tautanRusak[0] : ""));
 
+            // Lembar RAB: volume & satuan di kolom terpisah, JUMLAH = rumus volume × harga, baris induk = SUM.
+            var wsRab = wb.Worksheet(4);
+            var rinciRab = wsRab.RowsUsed().FirstOrDefault(r => r.RowNumber() > 10 && r.Cell(1).IsEmpty() && !r.Cell(4).IsEmpty() && !r.Cell(5).IsEmpty());
+            Cek(rinciRab != null && rinciRab.Cell(11).FormulaA1.Replace("$", "") == $"H{rinciRab.RowNumber()}*J{rinciRab.RowNumber()}"
+                && rinciRab.Cell(7).FormulaA1.Replace("$", "") == $"D{rinciRab.RowNumber()}*F{rinciRab.RowNumber()}"
+                && rinciRab.Cell(4).DataType == ClosedXML.Excel.XLDataType.Number && rinciRab.Cell(5).GetString() != "",
+                $"APP APBDes ({nama}): RAB rinci — volume angka, satuan terpisah, jumlah = rumus volume × harga");
+            Cek(wsRab.Cell(11, 11).FormulaA1.StartsWith("SUM("), $"APP APBDes ({nama}): baris BELANJA = rumus SUM ({wsRab.Cell(11, 11).FormulaA1})");
+
             // Bolak-balik: buku kerja APP APBDes bisa diimpor kembali tanpa selisih.
             var h3 = ImporSiskeudes.Baca(new[] { f3 });
             Cek(h3.Versi.ContainsKey("Semula") && h3.Versi.ContainsKey("Menjadi") && Total(h3.Versi["Menjadi"]) == Total(d) && Total(h3.Versi["Semula"]) == Total(dSem ?? d),
                 $"APP APBDes ({nama}) → impor: total Semula & Menjadi sama (pendapatan, belanja, pembiayaan)");
             Cek(h3.Selisih.Count == 0, $"APP APBDes ({nama}) → impor: tidak ada selisih" + (h3.Selisih.Count > 0 ? " — " + h3.Selisih[0] : ""));
+            var satAsli = d.Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).Select(r => r.Satuan).Where(s => s != "").ToHashSet();
+            var satImpor = h3.Versi["Menjadi"].Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).Select(r => r.Satuan).Where(s => s != "").ToHashSet();
+            Cek(satAsli.SetEquals(satImpor), $"APP APBDes ({nama}) → impor: satuan dari kolom terpisah terbaca ({satImpor.Count} jenis)");
             Cek(d.Kegiatan.All(k => h3.Versi["Menjadi"].Kegiatan.Any(x => x.Kode == k.Kode && x.Total == k.Total)) &&h3.Pelaksana.Count > 0, $"APP APBDes ({nama}) → impor: kegiatan & pelaksana terbaca");
         }
         Cek(S.Referensi.Kegiatan.Count >= 297 && Lookup.AdaKegiatan("2.1.01") && Lookup.AdaKegiatan("4.7.97") && Lookup.AdaKegiatan("5.3.00"),
