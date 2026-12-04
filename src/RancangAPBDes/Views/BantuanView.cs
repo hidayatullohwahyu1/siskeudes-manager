@@ -86,7 +86,8 @@ public class BantuanView : UserControl
         Bagian("Cara mengisi tabel",
             "Pilih baris di tabel, isinya tampil lengkap di bawah tabel.",
             "Kotak Cari di kanan atas setiap tabel (Ctrl+F): ketik kode atau kata dari nama/uraian. Di daftar Kegiatan, pencarian menyisir semua bidang; pilih hasilnya lalu lanjut ke Paket › RAB. Esc untuk mengosongkan.",
-            "Tambah (Insert) untuk data baru, Ubah (F2 atau klik dua kali) untuk mengubah, Hapus (Delete) untuk menghapus.",
+            "Tambah (Insert) untuk data baru, Ubah (F2) untuk mengubah, Hapus (Delete) untuk menghapus.",
+            "Klik dua kali (atau Enter) pada baris untuk masuk ke tingkat berikutnya: Bidang › Sub Bidang › Kegiatan › Paket, dan di Belanja: Bidang › Kegiatan › Paket › RAB › RAB Rinci (Pendapatan/Pembiayaan: RAP › RAP Rinci). Di tabel paling bawah (mis. RAB Rinci), klik dua kali = Ubah.",
             "Saat mengisi, tekan Simpan (Ctrl+S) untuk menyimpan atau Batal (Esc) untuk membatalkan.",
             "Tombol … di samping kode membuka daftar pilihan yang bisa dicari (rekening, referensi kegiatan).",
             "Angka desimal memakai koma, contoh 2,5. Arahkan kursor ke teks yang terpotong untuk melihat isi lengkapnya.");

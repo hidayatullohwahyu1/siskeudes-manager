@@ -550,6 +550,16 @@ public static class UjiOtomatis
                         AuditTampilan.Periksa(w, $"{nama}/isian {bagian}.{tab}");
                         if (nama == "1366x768") AuditTampilan.KlikSemua(w, $"isian {bagian}.{tab}");
                     }
+                    // Klik dua kali menelusuri Bidang › Kegiatan › Paket › RAB › RAB Rinci.
+                    iv.Buka(2, 0); Tunggu();
+                    var jejakKlik = new List<string> { iv.HalamanAktif!.JudulData };
+                    for (int langkah = 0; langkah < 4 && iv.HalamanAktif?.AksiKlikGanda != null && iv.HalamanAktif.JumlahTampil > 0; langkah++)
+                    {
+                        iv.HalamanAktif.AksiKlikGanda(); Tunggu();
+                        jejakKlik.Add(iv.HalamanAktif!.JudulData);
+                    }
+                    var urutanKlik = new[] { "Bidang", "Kegiatan", "Paket Kegiatan", "RAB", "RAB Rinci" };
+                    Cek(jejakKlik.Count >= 4 && jejakKlik.SequenceEqual(urutanKlik.Take(jejakKlik.Count)), $"{nama}: klik dua kali menelusuri {string.Join(" › ", jejakKlik)}");
                     // Kotak Cari di Belanja › Kegiatan: cari dengan kode dan dengan kata dari nama kegiatan.
                     iv.Buka(2, 1); Tunggu();
                     var hb = iv.HalamanAktif!;

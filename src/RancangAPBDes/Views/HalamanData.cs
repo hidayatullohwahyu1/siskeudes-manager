@@ -96,6 +96,10 @@ public class HalamanData : UserControl
     /// <summary>Satu data saja (mis. Data Umum Desa): tabel disembunyikan, hanya Ubah/Batal/Simpan.</summary>
     public bool TanpaTabel { get; set; }
     public Action? AksiCetak { get; set; }
+    /// <summary>Klik dua kali / Enter pada baris: membuka tingkat berikutnya (mis. Bidang › Kegiatan). Bila kosong, klik dua kali = Ubah.
+    /// Diisi otomatis dari tombol tambahan pertama yang berakhiran "›".</summary>
+    public Action? AksiKlikGanda { get; set; }
+    string _petunjukKlik = "";
 
     public event Action<object?>? PilihanBerubah;
 
@@ -190,7 +194,9 @@ public class HalamanData : UserControl
         _tabel.SelectionChanged += (_, _) => { if (!SedangMengisi) TampilkanTerpilih(); };
         _tabel.MouseDoubleClick += (_, e) =>
         {
-            if (e.OriginalSource is DependencyObject d && UiBantu.Leluhur<DataGridRow>(d) != null) Ubah();
+            if (e.OriginalSource is not DependencyObject d || UiBantu.Leluhur<DataGridRow>(d) == null) return;
+            if (AksiKlikGanda != null && !SedangMengisi && _tabel.SelectedItem != null) { e.Handled = true; Jalankan(AksiKlikGanda); }
+            else Ubah();
         };
         _tabel.PreviewKeyDown += SaatTombolTabel;
         PreviewKeyDown += SaatTombol;
@@ -307,6 +313,12 @@ public class HalamanData : UserControl
         var b = new Button { Content = teks, ToolTip = tip };
         b.Click += (_, _) => Jalankan(aksi);
         _tombolTambahan.Add((b, butuhUbah, butuhPilih));
+        if (AksiKlikGanda == null && butuhPilih && teks.TrimEnd().EndsWith("›"))
+        {
+            AksiKlikGanda = aksi;
+            var tujuan = teks.TrimEnd('›', ' ');
+            _petunjukKlik = $"klik dua kali baris untuk membuka {tujuan}";
+        }
     }
 
     static void Jalankan(Action aksi)
@@ -575,7 +587,7 @@ public class HalamanData : UserControl
             }
             var n = _tabel.ItemsSource is ICollection c ? c.Count : _tabel.Items.Count;
             var disaring = TeksCari != null && _cari.Text.Trim() != "";
-            _jumlah.Text = syarat != null ? "" : disaring ? $"{n} data cocok dengan \"{_cari.Text.Trim()}\"" : $"{n} data";
+            _jumlah.Text = syarat != null ? "" : (disaring ? $"{n} data cocok dengan \"{_cari.Text.Trim()}\"" : $"{n} data") + (n > 0 && _petunjukKlik != "" ? $"  ·  {_petunjukKlik}" : "");
             if (disaring && n == 0 && syarat == null)
             {
                 _kosong.Text = $"Tidak ada data yang cocok dengan \"{_cari.Text.Trim()}\". Coba kata lain atau tekan Esc untuk mengosongkan pencarian.";
@@ -779,6 +791,7 @@ public class HalamanData : UserControl
     {
         if (SedangMengisi) return;
         if (e.Key == Key.Insert) { Tambah(); e.Handled = true; }
+        else if (e.Key == Key.Enter && AksiKlikGanda != null && _tabel.SelectedItem != null) { Jalankan(AksiKlikGanda); e.Handled = true; }
         else if (e.Key is Key.F2 or Key.Enter) { Ubah(); e.Handled = true; }
         else if (e.Key == Key.Delete) { Hapus(); e.Handled = true; }
     }
