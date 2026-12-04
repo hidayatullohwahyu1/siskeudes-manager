@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using RancangAPBDes.Core;
@@ -48,7 +48,9 @@ public partial class RingkasanView : UserControl
         var h = S.Hasil;
         var info = S.SkenarioAktif;
         if (d == null || h == null || info == null) return;
-        int kegKosong = d.Kegiatan.Count(k => k.Total == 0);
+        var kosong = d.Kegiatan.Where(k => k.Total == 0).OrderBy(k => k.Kode, KodeComparer.Instance).ToList();
+        int kegKosong = kosong.Count;
+        var daftarKosong = string.Join(", ", kosong.Take(6).Select(k => k.Kode)) + (kosong.Count > 6 ? ", …" : "");
         var langkah = new (string judul, string menu, bool selesai, string status, string perintah)[]
         {
             ("Data Umum Desa", "Data Entri › Data Umum Desa",
@@ -65,7 +67,7 @@ public partial class RingkasanView : UserControl
                 h.TotalPendapatan > 0, h.TotalPendapatan > 0 ? Kalkulasi.Rp(h.TotalPendapatan) : "Belum ada pendapatan", "pendapatan"),
             ("Belanja (RAB › RAB Rinci)", "Isian Data Anggaran › 3. Belanja",
                 h.TotalBelanja > 0 && kegKosong == 0,
-                h.TotalBelanja == 0 ? "Belum ada RAB" : kegKosong > 0 ? $"{Kalkulasi.Rp(h.TotalBelanja)} · {kegKosong} kegiatan belum ada RAB" : Kalkulasi.Rp(h.TotalBelanja), "belanja"),
+                h.TotalBelanja == 0 ? "Belum ada RAB" : kegKosong > 0 ? $"{Kalkulasi.Rp(h.TotalBelanja)} · {kegKosong} kegiatan belum ada RAB: {daftarKosong} (tekan Lihat)" : Kalkulasi.Rp(h.TotalBelanja), kegKosong > 0 ? "belanja-kosong" : "belanja"),
             ("Pembiayaan 1 & 2 (bila ada SiLPA / penyertaan modal)", "Isian Data Anggaran › 4. Pembiayaan 1 / 5. Pembiayaan 2",
                 true, h.PenerimaanPembiayaan + h.PengeluaranPembiayaan == 0 ? "Tidak ada (opsional)" : $"Penerimaan {Kalkulasi.Rp(h.PenerimaanPembiayaan)} · Pengeluaran {Kalkulasi.Rp(h.PengeluaranPembiayaan)}", "pembiayaan"),
             ("Anggaran Kas Desa (opsional)", "Data Entri › Penganggaran › Anggaran Kas Desa",
@@ -106,13 +108,13 @@ public partial class RingkasanView : UserControl
             var st = new TextBlock
             {
                 Text = status, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 8, 6),
-                Foreground = (Brush)FindResource(selesai ? "Hijau" : perintah is "periksa" or "kegiatan" or "pendapatan" or "belanja" or "desa" ? "Merah" : "TeksUtama"),
+                Foreground = (Brush)FindResource(selesai ? "Hijau" : perintah is "periksa" or "kegiatan" or "pendapatan" or "belanja" or "belanja-kosong" or "desa" ? "Merah" : "TeksUtama"),
                 FontWeight = selesai ? FontWeights.Normal : FontWeights.SemiBold
             };
             if (perintah is "pembiayaan" or "cetak" or "posting" or "perencanaan" or "kas") st.Foreground = (Brush)FindResource(selesai ? "Hijau" : "TeksUtama");
             Grid.SetColumn(st, 2);
             g.Children.Add(st);
-            var b = new Button { Content = perintah == "cetak" ? "Cetak…" : perintah == "posting" ? (info.IsFinal ? "Lihat" : "Posting…") : "Buka", Margin = new Thickness(0, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, MinWidth = 80 };
+            var b = new Button { Content = perintah == "cetak" ? "Cetak…" : perintah == "posting" ? (info.IsFinal ? "Lihat" : "Posting…") : perintah == "belanja-kosong" ? "Lihat" : "Buka", Margin = new Thickness(0, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, MinWidth = 80 };
             var p = perintah;
             b.Click += (_, _) => { try { Perintah?.Invoke(p); } catch (Exception ex) { Log.Error(ex, "Langkah"); } };
             Grid.SetColumn(b, 3);

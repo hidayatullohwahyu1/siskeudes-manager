@@ -546,6 +546,14 @@ public static class UjiOtomatis
                     AuditTampilan.Periksa(w, $"{nama}/belanja cari");
                     hb.Pencarian = "zzzzqq"; Tunggu();
                     AuditTampilan.Periksa(w, $"{nama}/belanja cari tanpa hasil");
+                    // Langkah Kerja "x kegiatan belum ada RAB" → Lihat: daftar tersaring ke kegiatan berpagu 0.
+                    iv.BukaKegiatanTanpaRab(); Tunggu();
+                    int tanpaRab = S.Data!.Kegiatan.Count(k => k.Total == 0);
+                    Cek(iv.HalamanAktif!.JumlahTampil == tanpaRab, $"{nama}: Belanja › Belum ada RAB menampilkan {iv.HalamanAktif!.JumlahTampil} dari {tanpaRab} kegiatan berpagu 0");
+                    if (tanpaRab > 0 && nama == "1366x768") Render(w, Path.Combine(folder, $"{nama}_belanja_belum_rab.png"));
+                    AuditTampilan.Periksa(w, $"{nama}/belanja belum ada RAB");
+                    iv.Buka(2, 1); Tunggu();
+                    hb = iv.HalamanAktif!;
                     hb.Pencarian = ""; Tunggu();
                     Cek(hb.JumlahTampil >= 1, $"{nama}: Belanja › kosongkan pencarian, daftar bidang terpilih tampil lagi");
                     // Alur Ubah → Simpan pada kegiatan dan rincian RAB tanpa mengubah nilai

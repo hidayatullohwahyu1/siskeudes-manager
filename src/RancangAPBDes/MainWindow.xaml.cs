@@ -32,6 +32,7 @@ public partial class MainWindow : Window
                 case "kegiatan": ((IsianAnggaranView)Buka("isian")).Buka(0, 0); break;
                 case "pendapatan": ((IsianAnggaranView)Buka("isian")).Buka(1, 0); break;
                 case "belanja": ((IsianAnggaranView)Buka("isian")).Buka(2, 0); break;
+                case "belanja-kosong": ((IsianAnggaranView)Buka("isian")).BukaKegiatanTanpaRab(); break;
                 case "pembiayaan": ((IsianAnggaranView)Buka("isian")).Buka(3, 0); break;
                 case "perencanaan": ((PerencanaanView)Buka("perencanaan")).Buka(S.Perencanaan.KegiatanRkp.Any() ? 1 : 0, S.Perencanaan.KegiatanRkp.Any() ? 1 : 2); break;
                 case "kas": Buka("kas"); break;

@@ -75,6 +75,22 @@ public class IsianAnggaranView : UserControl
         if (bagian < _bagian.Count) _bagian[bagian].tab.SelectedIndex = tab;
     }
 
+    /// <summary>Kata kunci pencarian untuk kegiatan yang belum punya RAB (pagu Rp 0).</summary>
+    public const string KataBelumRab = "belum ada RAB";
+
+    static string TeksCariKegiatan(object o)
+    {
+        var k = (Kegiatan)o;
+        return $"{k.Kode} {k.Nama} {k.Pelaksana} {k.KodeSumberDana} {k.Total:#,##0}" + (k.Total == 0 ? " " + KataBelumRab : "");
+    }
+
+    /// <summary>Belanja › Kegiatan, disaring ke kegiatan yang belum ada RAB (semua bidang).</summary>
+    public void BukaKegiatanTanpaRab()
+    {
+        Buka(2, 1);
+        if (HalamanAktif != null) HalamanAktif.Pencarian = KataBelumRab;
+    }
+
     public HalamanData? HalamanAktif =>
         _nav.SelectedIndex >= 0 && _nav.SelectedIndex < _bagian.Count
             ? (_bagian[_nav.SelectedIndex].tab.SelectedItem as TabItem)?.Content as HalamanData
@@ -231,6 +247,7 @@ public class IsianAnggaranView : UserControl
             Daftar = () => S.Data?.Kegiatan,
             Tampilan = () => S.Data?.Kegiatan.Where(k => k.KodeSubBidang == _sub).OrderBy(k => k.NoUrut).ToList(),
             TampilanSaatCari = () => S.Data?.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
+            TeksCari = TeksCariKegiatan,
             KeteranganSaatCari = "hasil pencarian di semua sub bidang",
             BuatBaru = () => _sub == null ? null : new Kegiatan
             {
@@ -402,6 +419,7 @@ public class IsianAnggaranView : UserControl
             Konteks = () => $"Bidang {_bidangBelanja}. {Lookup.NamaBidang(_bidangBelanja ?? "")}",
             Tampilan = () => S.Data?.Kegiatan.Where(k => k.KodeSubBidang.Split('.')[0] == _bidangBelanja).OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
             TampilanSaatCari = () => S.Data?.Kegiatan.OrderBy(k => k.Kode, KodeComparer.Instance).ToList(),
+            TeksCari = TeksCariKegiatan,
             KeteranganSaatCari = "hasil pencarian di semua bidang"
         };
         hKeg.Kolom.Add(new Kolom("Kd Kegiatan", "Kode", 90));
@@ -416,6 +434,7 @@ public class IsianAnggaranView : UserControl
             if (!ReferenceEquals(k, _keg)) { _keg = k; _paket = null; }
         };
         hKeg.TambahTombol("Paket ›", () => PindahTab(tab, 2), butuhUbah: false, butuhPilih: true, tip: "Buka tab Paket");
+        hKeg.TambahTombol("Belum ada RAB", () => hKeg.Pencarian = KataBelumRab, butuhUbah: false, tip: "Tampilkan semua kegiatan (semua bidang) yang belum punya RAB / pagu Rp 0");
 
         var hPaket = BuatHalamanPaket(bisaUbah: false);
         hPaket.TambahTombol("RAB ›", () => PindahTab(tab, 3), butuhUbah: false, butuhPilih: true, tip: "Buka tab RAB");
