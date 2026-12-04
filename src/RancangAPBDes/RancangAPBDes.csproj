@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,16 +8,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>RancangAPBDes</AssemblyName>
-    <Product>Rancang APBDes</Product>
+    <AssemblyName>SiskeudesManagerMerden</AssemblyName>
+    <Product>Siskeudes Manager Merden</Product>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Description>Simulasi perencanaan dan anggaran desa untuk musyawarah</Description>
-    <Version>1.10.0</Version>
+    <Version>1.11.0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>id;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <Resource Include="Assets\app.ico" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 

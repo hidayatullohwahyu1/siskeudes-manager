@@ -71,7 +71,7 @@ public partial class MainWindow : Window
 
     void TampilkanSelamatDatang(string path)
     {
-        Pesan.Info("Selamat datang di Rancang APBDes.\n\n" +
+        Pesan.Info("Selamat datang di Siskeudes Manager Merden.\n\n" +
                    "File data baru sudah dibuat di:\n" + path + "\n\n" +
                    "Langkah awal:\n" +
                    "1. Data Entri › Data Umum Desa: isi nama desa dan pelaksana kegiatan.\n" +

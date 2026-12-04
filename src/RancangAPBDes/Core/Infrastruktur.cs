@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
 
@@ -112,7 +112,7 @@ public class Pengaturan
 
 public static class Pesan
 {
-    const string Judul = "Rancang APBDes";
+    const string Judul = "Siskeudes Manager Merden";
 
     static Window? Pemilik =>
         Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;

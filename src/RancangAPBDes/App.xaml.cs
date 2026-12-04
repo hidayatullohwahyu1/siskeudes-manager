@@ -112,8 +112,8 @@ public partial class App : Application
         _mutex = new Mutex(true, @"Local\RancangAPBDes_SatuInstans", out bool baru);
         if (!baru)
         {
-            MessageBox.Show("Rancang APBDes sudah terbuka. Silakan gunakan jendela yang sudah ada.",
-                "Rancang APBDes", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Siskeudes Manager Merden sudah terbuka. Silakan gunakan jendela yang sudah ada.",
+                "Siskeudes Manager Merden", MessageBoxButton.OK, MessageBoxImage.Information);
             _mutex = null;
             Shutdown();
             return;
