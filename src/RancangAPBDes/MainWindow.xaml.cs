@@ -148,6 +148,19 @@ public partial class MainWindow : Window
         if (d.ShowDialog() == true) S.BuatSkenario(d.NamaSkenario, d.Tahun, salin);
     }
 
+    void TahunBaru_Click(object sender, RoutedEventArgs e)
+    {
+        if (S.SkenarioAktif == null || S.Data == null) return;
+        AkhiriIsian();
+        S.SimpanSegera();
+        var d = new DialogTahunBaru(S.SkenarioAktif, S.Data) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        var data = TahunBaru.Buat(S.Data, d.Hasil);
+        if (S.BuatSkenarioDari(d.NamaSkenario, d.Tahun, data, pilih: true) != null)
+            Pesan.Info($"Skenario \"{d.NamaSkenario}\" tahun {d.Tahun} dibuat dengan {data.Kegiatan.Count} kegiatan.\n\n" +
+                       "Lanjutkan di Data Entri › Penganggaran › Isian Data Anggaran untuk menambah kegiatan baru atau menyesuaikan nilai.");
+    }
+
     void SkenarioNama_Click(object sender, RoutedEventArgs e)
     {
         var a = S.SkenarioAktif;

@@ -59,6 +59,12 @@ public class BantuanView : UserControl
             "Jika file berisi kolom SEMULA dan MENJADI, aplikasi membuat dua skenario sehingga bisa langsung dibandingkan.",
             "Baris yang jumlahnya tidak sama dengan Volume × Harga Satuan ditampilkan untuk dicek, karena Siskeudes selalu memakai rumus tersebut.");
 
+        Bagian("Membuat APBDes tahun baru",
+            "Pilih skenario tahun berjalan (mis. APBDes yang sudah diposting), lalu Simulasi › Buat APBDes Tahun Baru.",
+            "Centang kode rekening yang tetap direncanakan: pendapatan, rekening belanja per kegiatan (mis. 5.1.1.01 Siltap), dan pembiayaan. Kegiatan ikut terbawa bila ada rekening belanjanya yang dicentang.",
+            "Pilih membawa nilai (volume & harga) atau hanya kode dan uraian (volume 0, harga satuan tetap sebagai acuan).",
+            "Anggaran Kas, nomor Perdes, dan catatan tidak dibawa. Skenario sumber tidak berubah. Kegiatan baru ditambah di Isian Data Anggaran.");
+
         Bagian("Ekspor Excel APP APBDes",
             "Laporan › Ekspor Excel APP APBDes: membuat buku kerja berisi BERANDA (dashboard & menu navigasi), Ringkasan APBDes, Tracking Triwulan (TW I–IV), satu lembar RAB per kegiatan, serta Pendapatan & Pembiayaan.",
             "Pilih skenario SEMULA untuk format perubahan; tanpa pembanding, kolom SEMULA sama dengan MENJADI sehingga file siap dipakai saat perubahan APBDes.",

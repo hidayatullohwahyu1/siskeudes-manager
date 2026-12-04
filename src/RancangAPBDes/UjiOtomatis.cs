@@ -89,6 +89,7 @@ public static class UjiOtomatis
             UjiImpor(folder, S);
             UjiPerencanaanDanKas(S);
             UjiEksporBolakBalik(folder, S);
+            UjiTahunBaru(S);
 
             // File rusak / bukan data
             var palsu = Path.Combine(folder, "palsu.apbdes");
@@ -211,6 +212,52 @@ public static class UjiOtomatis
 
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
+    }
+
+    /// <summary>Buat APBDes tahun baru dengan hanya kode rekening terpilih.</summary>
+    static void UjiTahunBaru(AppState S)
+    {
+        var aktif = S.SkenarioAktif!;
+        var d = S.Data!;
+        var sebelum = AppState.Serialize(d);
+        var p = TahunBaru.Pilihan.Semua(d);
+        var semua = TahunBaru.Buat(d, p);
+        Cek(semua.Kegiatan.Count == d.Kegiatan.Count && semua.Kegiatan.Sum(k => k.Total) == d.Kegiatan.Sum(k => k.Total)
+            && semua.Pendapatan.Sum(r => r.Jumlah) == d.Pendapatan.Sum(r => r.Jumlah) && semua.AnggaranKas.Count == 0,
+            "Tahun baru: semua dipilih = semua kode & nilai terbawa, anggaran kas tidak dibawa");
+
+        // Buang satu rekening belanja dari satu kegiatan dan satu rekening pendapatan.
+        var keg = d.Kegiatan.First(k => k.Paket.SelectMany(x => x.Rincian).Any());
+        var rekBuang = keg.Paket.SelectMany(x => x.Rincian).First().KodeRekening;
+        var nilaiBuang = keg.Paket.SelectMany(x => x.Rincian).Where(r => r.KodeRekening == rekBuang).Sum(r => r.Jumlah);
+        p.Belanja[keg.Kode].Remove(rekBuang);
+        var pdptBuang = d.Pendapatan.First().KodeRekening;
+        p.Pendapatan.Remove(pdptBuang);
+        var sebagian = TahunBaru.Buat(d, p);
+        var kb = sebagian.Kegiatan.FirstOrDefault(k => k.Kode == keg.Kode);
+        Cek(kb != null && kb.Paket.SelectMany(x => x.Rincian).All(r => r.KodeRekening != rekBuang)
+            && sebagian.Kegiatan.Sum(k => k.Total) == d.Kegiatan.Sum(k => k.Total) - nilaiBuang
+            && sebagian.Pendapatan.All(r => r.KodeRekening != pdptBuang),
+            $"Tahun baru: rekening {rekBuang} di {keg.Kode} dan pendapatan {pdptBuang} tidak dibawa");
+        p.Belanja.Remove(keg.Kode);
+        Cek(TahunBaru.Buat(d, p).Kegiatan.All(k => k.Kode != keg.Kode), "Tahun baru: kegiatan tanpa rekening terpilih tidak dibawa");
+
+        p.BawaNilai = false;
+        var struktur = TahunBaru.Buat(d, p);
+        Cek(struktur.SemuaRincian().All(r => r.Volume == 0) && struktur.SemuaRincian().Any(r => r.HargaSatuan > 0) && struktur.Kegiatan.Sum(k => k.Total) == 0,
+            "Tahun baru: mode struktur saja — volume 0, harga satuan tetap");
+        Cek(AppState.Serialize(d) == sebelum, "Tahun baru: skenario sumber tidak berubah");
+
+        // Dialog: pilihan awal = semua; hapus centang satu rekening pendapatan.
+        var dlg = new DialogTahunBaru(aktif, d);
+        var awal = dlg.PilihanSaatIni;
+        Cek(awal.Pendapatan.SetEquals(TahunBaru.Pilihan.Semua(d).Pendapatan) && awal.Belanja.Count == d.Kegiatan.Count, "Dialog tahun baru: awalnya semua tercentang");
+        dlg.HapusCentang(pdptBuang);
+        Cek(!dlg.PilihanSaatIni.Pendapatan.Contains(pdptBuang), "Dialog tahun baru: hapus centang rekening berlaku");
+        dlg.Close();
+
+        var info = S.BuatSkenarioDari($"Rancangan APBDes {aktif.Tahun + 1}", aktif.Tahun + 1, sebagian, pilih: false);
+        Cek(info != null && S.MuatDataSkenarioLain(info)!.Kegiatan.Count == sebagian.Kegiatan.Count, "Tahun baru: skenario tersimpan di tahun berikutnya");
     }
 
     static void UjiPerencanaanDanKas(AppState S)
@@ -493,6 +540,15 @@ public static class UjiOtomatis
             Render(di, Path.Combine(folder, "dialog_impor.png"));
             AuditTampilan.Periksa(di, "dialog impor");
             di.Close();
+        }
+        if (S.SkenarioAktif != null && S.Data != null)
+        {
+            var dt = new DialogTahunBaru(S.SkenarioAktif, S.Data) { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            dt.Show();
+            Tunggu();
+            Render(dt, Path.Combine(folder, "dialog_tahun_baru.png"));
+            AuditTampilan.Periksa(dt, "dialog tahun baru");
+            dt.Close();
         }
         w.Close();
     }

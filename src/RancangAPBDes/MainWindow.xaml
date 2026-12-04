@@ -65,6 +65,7 @@
                 <MenuItem Header="_Simulasi">
                     <MenuItem Header="Skenario Baru (kosong)…" Click="SkenarioBaru_Click"/>
                     <MenuItem Header="Salin Skenario Ini…" Click="SkenarioSalin_Click"/>
+                    <MenuItem Header="Buat APBDes Tahun Baru (pilih kode rekening yang dibawa)…" Click="TahunBaru_Click"/>
                     <MenuItem Header="Ganti Nama Skenario…" Click="SkenarioNama_Click"/>
                     <MenuItem Header="Hapus Skenario Ini…" Click="SkenarioHapus_Click"/>
                     <Separator/>
