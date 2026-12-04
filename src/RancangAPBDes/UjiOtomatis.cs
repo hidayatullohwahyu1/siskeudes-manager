@@ -299,6 +299,17 @@ public static class UjiOtomatis
                 $"Penggunaan {bsd.Kode}: pagu {pg.Pagu:#,0}, dipakai {pg.Dipakai:#,0} di {pg.PerKegiatan.Count} kegiatan/pos = Beranda");
         }
         Cek(Laporan.Buat(Laporan.PerSumberDana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerSumberDana);
+        // Hapus kegiatan: konfirmasi menyebut isi yang ikut terhapus dan sumber dana yang kembali beserta sisa barunya.
+        var kh = d.Kegiatan.Where(k => k.Total > 0).OrderByDescending(k => k.Total).First();
+        var sdh = kh.PerSumberDana().First();
+        var sisaAwal = hsd.PerSumberDana.First(x => x.Kode == sdh.Kode).Sisa;
+        var ph = Views.IsianAnggaranView.PesanHapusKegiatan(d, S.Referensi, new[] { kh });
+        Cek(ph.Contains(kh.Kode) && ph.Contains("rincian RAB") && ph.Contains($"+{Kalkulasi.Rp(sdh.Nilai)}") && ph.Contains($"menjadi {Kalkulasi.Rp(sisaAwal + sdh.Nilai)}"),
+            $"Hapus kegiatan {kh.Kode}: konfirmasi menyebut {sdh.Kode} kembali {Kalkulasi.Rp(sdh.Nilai)}");
+        var dh = AppState.SalinDalam(d);
+        dh.Kegiatan.Remove(dh.Kegiatan.First(k => k.Kode == kh.Kode));
+        var hh = Kalkulasi.Hitung(dh, S.Referensi).PerSumberDana.First(x => x.Kode == sdh.Kode).Sisa;
+        Cek(hh == sisaAwal + sdh.Nilai, $"Hapus kegiatan: sisa {sdh.Kode} bertambah sesuai konfirmasi ({Kalkulasi.Rp(sisaAwal)} → {Kalkulasi.Rp(hh)})");
         // Kegiatan per pelaksana: setiap kegiatan tepat masuk satu pelaksana (atau "belum diisi").
         var namaPka = KegiatanPelaksana.SemuaNama(d, S.Desa);
         var jmlPka = namaPka.Sum(n => KegiatanPelaksana.Daftar(d, n).Count);

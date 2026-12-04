@@ -98,6 +98,53 @@ public class IsianAnggaranView : UserControl
         if (HalamanAktif != null) HalamanAktif.Pencarian = KataBelumRab;
     }
 
+    /// <summary>Teks konfirmasi hapus kegiatan: isi yang ikut terhapus dan sumber dana yang kembali tersedia.</summary>
+    internal static string PesanHapusKegiatan(DataSkenario d, Referensi refr, IReadOnlyList<Kegiatan> list)
+    {
+        var sb = new System.Text.StringBuilder();
+        var total = list.Sum(k => k.Total);
+        int paket = list.Sum(k => k.Paket.Count), rinci = list.Sum(k => k.Paket.Sum(p => p.Rincian.Count));
+        if (list.Count == 1) sb.AppendLine($"Hapus kegiatan {list[0].Kode} \"{list[0].Nama}\"?");
+        else
+        {
+            sb.AppendLine($"Hapus {list.Count} kegiatan berikut?");
+            foreach (var k in list.Take(10)) sb.AppendLine($"  • {k.Kode} {(k.Nama.Length > 60 ? k.Nama[..60] + "…" : k.Nama)} ({Kalkulasi.Rp(k.Total)})");
+            if (list.Count > 10) sb.AppendLine($"  • … dan {list.Count - 10} lainnya");
+        }
+        sb.AppendLine($"\nIkut terhapus: {paket} paket, {rinci} rincian RAB, dan jadwal Anggaran Kas-nya (nilai {Kalkulasi.Rp(total)}).");
+        var kembali = list.SelectMany(k => k.PerSumberDana()).GroupBy(x => x.Kode).Select(g => (Kode: g.Key, Nilai: g.Sum(x => x.Nilai))).Where(x => x.Nilai != 0).OrderByDescending(x => x.Nilai).ToList();
+        if (kembali.Count == 0) sb.AppendLine("\nTidak ada dana yang kembali karena pagunya Rp 0.");
+        else
+        {
+            var sisa = Kalkulasi.Hitung(d, refr).PerSumberDana.ToDictionary(x => x.Kode, x => x.Sisa, StringComparer.OrdinalIgnoreCase);
+            sb.AppendLine("\nDana yang kembali tersedia untuk kegiatan lain:");
+            foreach (var (kode, nilai) in kembali)
+            {
+                var kd = kode == "" ? "(kosong)" : kode;
+                var s0 = sisa.GetValueOrDefault(kd);
+                sb.AppendLine($"  • {(kode == "" ? "Tanpa sumber dana" : $"{kode} ({Lookup.NamaSumberDana(kode)})")}: +{Kalkulasi.Rp(nilai)}  →  sisa {Kalkulasi.Rp(s0)} menjadi {Kalkulasi.Rp(s0 + nilai)}");
+            }
+        }
+        sb.Append("\n(Bisa dikembalikan dengan Batalkan / Ctrl+Z.)");
+        return sb.ToString();
+    }
+
+    /// <summary>Hapus kegiatan beserta paket, RAB, rincian, dan baris Anggaran Kas-nya (setelah konfirmasi).</summary>
+    bool HapusKegiatan(IReadOnlyList<Kegiatan> list)
+    {
+        if (S.Data == null || list.Count == 0 || !S.BisaUbah) return false;
+        if (!Pesan.Tanya(PesanHapusKegiatan(S.Data, S.Referensi, list))) return false;
+        foreach (var k in list)
+        {
+            S.Data.Kegiatan.Remove(k);
+            foreach (var kas in S.Data.AnggaranKas.Where(x => x.Kunci == "K:" + k.Id).ToList()) S.Data.AnggaranKas.Remove(kas);
+            if (ReferenceEquals(_keg, k)) { _keg = null; _paket = null; }
+        }
+        S.Hitung();
+        SegarkanTampil();
+        return true;
+    }
+
     public HalamanData? HalamanAktif =>
         _nav.SelectedIndex >= 0 && _nav.SelectedIndex < _bagian.Count
             ? (_bagian[_nav.SelectedIndex].tab.SelectedItem as TabItem)?.Content as HalamanData
@@ -272,11 +319,7 @@ public class IsianAnggaranView : UserControl
                 var sama = S.Data!.Kegiatan.FirstOrDefault(x => x.Id != k.Id && x.KodeSubBidang == k.KodeSubBidang && x.NoUrut == k.NoUrut);
                 return sama != null ? $"Kode kegiatan {k.Kode} sudah dipakai oleh \"{sama.Nama}\". Ganti nomor kegiatan." : null;
             },
-            PesanHapus = o =>
-            {
-                var k = (Kegiatan)o;
-                return $"Hapus kegiatan {k.Kode} \"{k.Nama}\" beserta {k.Paket.Count} paket dan seluruh RAB-nya (Rp {k.Total:#,##0})?";
-            }
+            AksiHapus = () => { if (_keg is Kegiatan k) HapusKegiatan(new[] { k }); }
         };
         hKeg.Kolom.Add(new Kolom("Kd Kegiatan", "Kode", 90));
         hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 200, Bintang = 2 });
@@ -442,6 +485,14 @@ public class IsianAnggaranView : UserControl
         };
         hKeg.TambahTombol("Paket ›", () => PindahTab(tab, 2), butuhUbah: false, butuhPilih: true, tip: "Buka tab Paket");
         hKeg.TambahTombol("Belum ada RAB", () => hKeg.Pencarian = KataBelumRab, butuhUbah: false, tip: "Tampilkan semua kegiatan (semua bidang) yang belum punya RAB / pagu Rp 0");
+        hKeg.TambahTombol("Hapus Kegiatan…", () => { if (_keg is Kegiatan k) HapusKegiatan(new[] { k }); }, butuhUbah: true, butuhPilih: true,
+            tip: "Hapus kegiatan terpilih beserta paket, RAB, dan RAB Rinci-nya; ditampilkan sumber dana yang kembali tersedia");
+        hKeg.TambahTombol("Hapus Semua Pagu 0…", () =>
+        {
+            var nol = S.Data?.Kegiatan.Where(k => k.Total == 0).OrderBy(k => k.Kode, KodeComparer.Instance).ToList() ?? new();
+            if (nol.Count == 0) { Pesan.Info("Tidak ada kegiatan berpagu Rp 0."); return; }
+            if (HapusKegiatan(nol)) hKeg.Pencarian = "";
+        }, butuhUbah: true, tip: "Hapus sekaligus semua kegiatan yang belum ada RAB / pagu Rp 0 (semua bidang)");
 
         var hPaket = BuatHalamanPaket(bisaUbah: false);
         hPaket.TambahTombol("RAB ›", () => PindahTab(tab, 3), butuhUbah: false, butuhPilih: true, tip: "Buka tab RAB");
