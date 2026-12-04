@@ -46,17 +46,30 @@ public class ParameterView : UserControl
     }
 
     public void BukaTab(int i) => _nav.SelectedIndex = i;
+    internal HalamanData Halaman(int i) => _halaman[i];
 
     void Tambah(string judul, HalamanData h, string? laporan)
     {
-        if (laporan != null) h.TambahTombol("Cetak Daftar…", () => CetakDaftar(laporan), butuhUbah: false, tip: "Pratinjau, cetak, atau simpan PDF daftar kode");
-        h.TambahTombol("Ekspor Excel…", EksporExcel, butuhUbah: false, tip: "Simpan seluruh daftar kode (rekening, bidang, kegiatan, sumber dana, satuan) ke Excel");
+        if (laporan != null) h.TambahTombol("Cetak…", () => CetakDaftar(laporan), butuhUbah: false, tip: "Cetak daftar kode: pratinjau, cetak, atau simpan PDF");
+        h.TambahTombol("Ekspor…", EksporExcel, butuhUbah: false, tip: "Simpan seluruh daftar kode (rekening, bidang, kegiatan, sumber dana, satuan) ke Excel");
         Tambah(judul, h);
     }
 
     void Tambah(string judul, HalamanData h)
     {
         h.BolehUbah = () => true;
+        // Kotak Cari: cocokkan kode dan nama (Satuan/Aturan memakai nama).
+        h.TeksCari ??= o => o switch
+        {
+            RefRekening r => $"{r.Kode} {r.Nama}",
+            RefKegiatan k => $"{k.Kode} {k.Nama}",
+            RefBidang bd => $"{bd.Kode} {bd.Nama}",
+            RefSubBidang s => $"{s.Kode} {s.Nama}",
+            RefSumberDana sd => $"{sd.Kode} {sd.Nama}",
+            RefSatuan st => st.Nama,
+            AturanBatas a => $"{a.Nama} {a.AwalanSubBidang} {a.AwalanRekening} {a.SumberDana}",
+            _ => o.ToString() ?? ""
+        };
         h.SetelahSimpan = _ => S.PerbaruiDaftarReferensi();
         _halaman.Add(h);
         _nav.Items.Add(Gaya.ItemNav(judul));
@@ -113,8 +126,8 @@ public class ParameterView : UserControl
         h.Kolom.Add(new Kolom { Judul = "Nama Rekening", Path = "Nama", DuaBaris = true, MinLebar = 260 });
         h.Isian.Add(new Isian { Label = "Kode Rekening", Path = "Kode", Wajib = true, Petunjuk = "Contoh: 5.2.1.01" });
         h.Isian.Add(new Isian { Label = "Nama Rekening", Path = "Nama", Wajib = true, Penuh = true, Jenis = JenisIsian.TeksPanjang });
-        h.TambahTombol("Impor dari Excel…", () => Impor(true), butuhUbah: false);
-        h.TambahTombol("Lengkapi dari Bawaan", Lengkapi, butuhUbah: false);
+        h.TambahTombol("Impor…", () => Impor(true), butuhUbah: false, tip: "Impor dari Excel: tambah/perbarui kode rekening dari file berisi kolom Kode dan Nama");
+        h.TambahTombol("Lengkapi", Lengkapi, butuhUbah: false, tip: "Tambahkan kode bawaan aplikasi yang belum ada (kode yang sudah ada tidak diubah)");
         return h;
     }
 
@@ -140,7 +153,7 @@ public class ParameterView : UserControl
         h.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", DuaBaris = true, MinLebar = 260 });
         h.Isian.Add(new Isian { Label = "Kode Kegiatan", Path = "Kode", Wajib = true });
         h.Isian.Add(new Isian { Label = "Nama Kegiatan", Path = "Nama", Wajib = true, Penuh = true, Jenis = JenisIsian.TeksPanjang });
-        h.TambahTombol("Impor dari Excel…", () => Impor(false), butuhUbah: false);
+        h.TambahTombol("Impor…", () => Impor(false), butuhUbah: false, tip: "Impor dari Excel: tambah/perbarui referensi kegiatan dari file berisi kolom Kode dan Nama");
         return h;
     }
 

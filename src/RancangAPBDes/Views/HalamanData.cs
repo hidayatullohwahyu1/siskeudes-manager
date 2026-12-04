@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -68,6 +68,11 @@ public class HalamanData : UserControl
     public List<Isian> Isian { get; } = new();
     public Func<IList?> Daftar { get; set; } = () => null;
     public Func<IEnumerable?>? Tampilan { get; set; }
+    /// <summary>Bila diisi, tampil kotak Cari di atas tabel; baris disaring dengan teks ini (mis. kode + nama).</summary>
+    public Func<object, string>? TeksCari { get; set; }
+    /// <summary>Teks pencarian saat ini (juga dipakai uji otomatis).</summary>
+    public string Pencarian { get => _cari.Text; set => _cari.Text = value ?? ""; }
+    public int JumlahTampil => _tabel.Items.Count;
     public Func<object?>? BuatBaru { get; set; }
     public Func<object, bool, string?>? Validasi { get; set; }
     public Action<object>? Tambahkan { get; set; }
@@ -93,6 +98,8 @@ public class HalamanData : UserControl
     readonly DataGrid _tabel = new() { IsReadOnly = true };
     readonly TextBlock _konteks = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Foreground = (Brush)Application.Current.FindResource("TeksUtama") };
     readonly Border _barKonteks;
+    readonly TextBox _cari = new() { MinWidth = 220, MaxWidth = 340, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Ketik kode atau kata dalam nama, mis. 5.2.1 atau honor. Beberapa kata dipisah spasi. Ctrl+F untuk mencari, Esc untuk mengosongkan." };
+    readonly StackPanel _panelCari = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, Margin = new Thickness(12, 0, 0, 0) };
     readonly TextBlock _kosong = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12), Foreground = (Brush)Application.Current.FindResource("WarnaRedup"), VerticalAlignment = VerticalAlignment.Top };
     readonly Grid _form = new() { Margin = new Thickness(10, 8, 10, 2) };
     readonly Border _bingkaiForm;
@@ -128,7 +135,24 @@ public class HalamanData : UserControl
         _barKonteks = new Border
         {
             Background = (Brush)Application.Current.FindResource("PrimerMuda"), BorderBrush = (Brush)Application.Current.FindResource("Garis"),
-            BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(10, 5, 10, 5), Child = _konteks
+            BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(10, 5, 10, 5)
+        };
+        var barAtas = new DockPanel();
+        DockPanel.SetDock(_panelCari, Dock.Right);
+        _panelCari.Children.Add(new TextBlock { Text = "Cari:", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+        _panelCari.Children.Add(_cari);
+        var hapusCari = new Button { Content = "✕", ToolTip = "Kosongkan pencarian", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(4, 0, 0, 0), MinWidth = 0 };
+        hapusCari.Click += (_, _) => { _cari.Clear(); _cari.Focus(); };
+        _panelCari.Children.Add(hapusCari);
+        barAtas.Children.Add(_panelCari);
+        _konteks.VerticalAlignment = VerticalAlignment.Center;
+        barAtas.Children.Add(_konteks);
+        _barKonteks.Child = barAtas;
+        _cari.TextChanged += (_, _) => { if (!SedangMengisi) Segarkan(); };
+        _cari.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && _cari.Text != "") { _cari.Clear(); e.Handled = true; }
+            else if (e.Key == Key.Down || e.Key == Key.Enter) { _tabel.Focus(); if (_tabel.SelectedItem == null && _tabel.Items.Count > 0) _tabel.SelectedIndex = 0; e.Handled = true; }
         };
         akar.Children.Add(_barKonteks);
 
@@ -487,6 +511,18 @@ public class HalamanData : UserControl
             else
             {
                 var items = (Tampilan ?? (() => Daftar()))();
+                _panelCari.Visibility = TeksCari != null ? Visibility.Visible : Visibility.Collapsed;
+                var kata = TeksCari == null ? Array.Empty<string>() : _cari.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (items != null && kata.Length > 0)
+                {
+                    var saring = new List<object>();
+                    foreach (var x in items)
+                    {
+                        var t = TeksCari!(x);
+                        if (kata.All(k => t.Contains(k, StringComparison.CurrentCultureIgnoreCase))) saring.Add(x);
+                    }
+                    items = saring;
+                }
                 if (!ReferenceEquals(_tabel.ItemsSource, items)) _tabel.ItemsSource = items;
                 _tabel.Visibility = Visibility.Visible;
                 _kosong.Visibility = Visibility.Collapsed;
@@ -505,7 +541,13 @@ public class HalamanData : UserControl
                 }
             }
             var n = _tabel.ItemsSource is ICollection c ? c.Count : _tabel.Items.Count;
-            _jumlah.Text = syarat != null ? "" : $"{n} data";
+            var disaring = TeksCari != null && _cari.Text.Trim() != "";
+            _jumlah.Text = syarat != null ? "" : disaring ? $"{n} data cocok dengan \"{_cari.Text.Trim()}\"" : $"{n} data";
+            if (disaring && n == 0 && syarat == null)
+            {
+                _kosong.Text = $"Tidak ada data yang cocok dengan \"{_cari.Text.Trim()}\". Coba kata lain atau tekan Esc untuk mengosongkan pencarian.";
+                _kosong.Visibility = Visibility.Visible;
+            }
             TampilkanTerpilih();
         }
         catch (Exception ex)
@@ -598,6 +640,7 @@ public class HalamanData : UserControl
         if (AksiTambah != null) { AksiTambah(); return; }
         var baru = BuatBaru?.Invoke();
         if (baru == null) return;
+        if (_cari.Text != "") _cari.Clear(); // data baru harus terlihat setelah disimpan
         MulaiMengisi(baru, true);
     }
 
@@ -705,6 +748,10 @@ public class HalamanData : UserControl
 
     void SaatTombol(object sender, KeyEventArgs e)
     {
+        if (!SedangMengisi && TeksCari != null && e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            _cari.Focus(); _cari.SelectAll(); e.Handled = true; return;
+        }
         if (!SedangMengisi) return;
         if (e.Key == Key.Escape) { Batal(); e.Handled = true; }
         else if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { Simpan(); e.Handled = true; }

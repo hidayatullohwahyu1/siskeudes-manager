@@ -79,7 +79,8 @@ public class BantuanView : UserControl
         Bagian("Referensi kode",
             "Seluruh daftar kegiatan resmi (Bidang 1–5, ±300 kegiatan) sudah tersimpan di aplikasi dan otomatis tersedia untuk setiap tahun anggaran.",
             "Kode tambahan dari APBDes yang diimpor juga ikut tersimpan. Lihat atau ubah di menu Parameter (Rekening APB Desa, Bidang, Sub Bidang, Referensi Kegiatan).",
-            "Tombol Cetak Daftar… mencetak atau menyimpan PDF daftar kode; Ekspor Excel… menyimpan seluruh daftar kode ke Excel. File Excel itu bisa diimpor kembali lewat Impor dari Excel… di halaman yang sama.");
+            "Kotak Cari di kanan atas tabel: ketik kode (mis. 5.2.1) atau kata dalam nama (mis. jalan desa). Ctrl+F untuk mencari, Esc untuk mengosongkan.",
+            "Tombol Cetak… mencetak atau menyimpan PDF daftar kode; Ekspor… menyimpan seluruh daftar kode ke Excel, yang bisa diimpor kembali lewat Impor… di halaman yang sama.");
 
         Bagian("Cara mengisi tabel",
             "Pilih baris di tabel, isinya tampil lengkap di bawah tabel.",

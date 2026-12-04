@@ -515,7 +515,24 @@ public static class UjiOtomatis
                 }
                 if (h is ParameterView pv0)
                 {
+                    // Kotak Cari pada Referensi Kegiatan dan Rekening.
+                    pv0.BukaTab(4); Tunggu();
+                    var hk = pv0.Halaman(4);
+                    int semua = hk.JumlahTampil;
+                    hk.Pencarian = "jalan desa"; Tunggu();
+                    int cocok = hk.JumlahTampil;
+                    Cek(cocok > 0 && cocok < semua, $"{nama}: cari \"jalan desa\" di Referensi Kegiatan ({cocok} dari {semua})");
+                    if (nama == "1366x768") Render(w, Path.Combine(folder, $"{nama}_parameter_cari.png"));
+                    AuditTampilan.Periksa(w, $"{nama}/parameter cari");
+                    hk.Pencarian = "zzzzqq"; Tunggu();
+                    Cek(hk.JumlahTampil == 0, $"{nama}: cari kata yang tidak ada → 0 data");
+                    hk.Pencarian = ""; Tunggu();
+                    Cek(hk.JumlahTampil == semua, $"{nama}: kosongkan pencarian → semua data tampil lagi");
                     pv0.BukaTab(0); Tunggu();
+                    var hr = pv0.Halaman(0);
+                    hr.Pencarian = "5.2.1"; Tunggu();
+                    Cek(hr.JumlahTampil > 0 && hr.JumlahTampil < S.Referensi.Rekening.Count, $"{nama}: cari kode \"5.2.1\" di Rekening ({hr.JumlahTampil})");
+                    hr.Pencarian = ""; Tunggu();
                 }
                 if (h is PerencanaanView pr)
                 {
