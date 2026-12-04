@@ -115,6 +115,7 @@ public static class EksporAppApbdes
         int totTracking = Tracking(tracking, kegiatan, info.Tahun, kop);
         Beranda(beranda, kegiatan, info.Tahun, desa, ubah, totRingkas, totTracking, barisPendapatan);
         beranda.SetTabActive();
+        RapikanTautan(wb);
 
         var tmp = path + ".tmp";
         using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) wb.SaveAs(fs);
@@ -721,6 +722,60 @@ public static class EksporAppApbdes
         AturCetak(ws, 5, KSelisih);
         return p4;
     }
+
+    // ------------------------------------------------------------------ tautan mudah diklik
+
+    /// <summary>
+    /// Excel hanya mengikuti hyperlink bila TULISANNYA yang diklik, bukan ruang kosong di sel. Agar seluruh "tombol"
+    /// bisa diklik: tulisan diperlebar dengan spasi sampai hampir memenuhi lebar sel (termasuk sel gabungan), huruf
+    /// minimal 11 pt tebal, baris minimal 22 pt, rata tengah vertikal, dan diberi keterangan (ScreenTip).
+    /// </summary>
+    static void RapikanTautan(XLWorkbook wb)
+    {
+        foreach (var ws in wb.Worksheets)
+        {
+            foreach (var h in ws.Hyperlinks.ToList())
+            {
+                var c = h.Cell;
+                if (c == null) continue;
+                var area = c.IsMerged() ? c.MergedRange() : c.AsRange();
+                double lebarPt = 0;
+                for (int k = area.FirstColumn().ColumnNumber(); k <= area.LastColumn().ColumnNumber(); k++)
+                    lebarPt += LebarKolomPt(ws.Column(k).Width);
+                var gaya = area.Style;
+                var navigasi = gaya.Alignment.Horizontal == XLAlignmentHorizontalValues.Left || gaya.Alignment.Horizontal == XLAlignmentHorizontalValues.General;
+                double huruf = Math.Max(c.Style.Font.FontSize, navigasi ? 10 : 11);
+                area.Style.Font.FontSize = huruf;
+                if (!navigasi) area.Style.Font.Bold = true;
+                area.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                area.Style.Alignment.WrapText = false;
+                var baris = ws.Row(c.Address.RowNumber);
+                var tinggiMin = navigasi ? 20 : 24;
+                if (baris.Height < tinggiMin) baris.Height = tinggiMin;
+
+                var tujuan = h.InternalAddress?.Split('!')[0].Trim('\'').Replace("''", "'") ?? "";
+                h.Tooltip = tujuan == "" ? "Klik untuk membuka" : $"Klik untuk membuka lembar {tujuan}";
+
+                if (c.HasFormula) continue;
+                var asli = c.GetString();
+                var teks = navigasi ? asli.TrimEnd() : asli.Trim();
+                if (teks == "") continue;
+                // Perkiraan lebar (Calibri): huruf ≈ 0,52 × ukuran (tebal 0,56), emoji ≈ 1,1 × ukuran, spasi ≈ 0,23 × ukuran.
+                double perHuruf = huruf * (area.Style.Font.Bold ? 0.56 : 0.52);
+                double lebarTeks = teks.EnumerateRunes().Sum(r => r.Value > 0x2000 ? huruf * 1.1 : perHuruf);
+                double spasi = huruf * 0.23;
+                int tambah = (int)Math.Floor((lebarPt * 0.94 - 6 - lebarTeks) / spasi);
+                if (tambah < 2) continue;
+                c.Value = gaya.Alignment.Horizontal == XLAlignmentHorizontalValues.Center
+                    ? new string(' ', tambah / 2) + teks + new string(' ', tambah - tambah / 2)
+                    : teks + new string(' ', tambah);
+                if (navigasi) area.Style.Alignment.Indent = 0;
+            }
+        }
+    }
+
+    /// <summary>Lebar kolom Excel (satuan karakter) ke titik (pt), untuk huruf standar Calibri 11.</summary>
+    static double LebarKolomPt(double lebar) => Math.Max(0, (lebar * 7 + 5) * 0.75);
 
     // ------------------------------------------------------------------ bantu
 
