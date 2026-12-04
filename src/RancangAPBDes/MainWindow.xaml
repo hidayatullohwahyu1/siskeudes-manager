@@ -106,7 +106,7 @@
         <!-- ============ Bilah alat ============ -->
         <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource Garis}" BorderThickness="0,0,0,1" Padding="6,4">
             <WrapPanel>
-                <Button Content="Beranda" Style="{StaticResource TombolAlat}" Click="Beranda_Click" ToolTip="Ringkasan APBDes (F2)"/>
+                <Button Content="Beranda" Style="{StaticResource TombolAlat}" Click="Beranda_Click" ToolTip="Beranda: ringkasan APBDes, langkah kerja, dan pemeriksaan"/>
                 <Button Content="Isian Data Anggaran" Style="{StaticResource TombolAlat}" Click="Isian_Click" ToolTip="Data Entri › Penganggaran (F3)"/>
                 <Button Content="Bandingkan" Style="{StaticResource TombolAlat}" Click="Banding_Click" ToolTip="Bandingkan dua skenario"/>
                 <Rectangle Width="1" Fill="{StaticResource Garis}" Margin="6,3"/>

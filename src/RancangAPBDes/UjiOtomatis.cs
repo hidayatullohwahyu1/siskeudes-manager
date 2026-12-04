@@ -789,6 +789,18 @@ public static class UjiOtomatis
                     Cek(S.Hasil!.TotalBelanja == total, $"{nama}: total belanja tetap setelah Ubah/Simpan");
                     continue;
                 }
+                if (h is BantuanView bv)
+                {
+                    // Setiap bab Petunjuk: tidak ada teks terpotong/bertumpuk.
+                    for (int bab = 0; bab < bv.JumlahBab; bab++)
+                    {
+                        bv.BukaBab(bab); Tunggu();
+                        if (nama == "1366x768" && bab < 3) Render(w, Path.Combine(folder, $"{nama}_bantuan_{bab}.png"));
+                        CekTerpotong(w, $"{nama}/bantuan bab {bab + 1}");
+                        AuditTampilan.Periksa(w, $"{nama}/bantuan bab {bab + 1}");
+                    }
+                    bv.BukaBab(0); Tunggu();
+                }
                 if (h is ParameterView pv0)
                 {
                     // Kotak Cari pada Referensi Kegiatan dan Rekening.
