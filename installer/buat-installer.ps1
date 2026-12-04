@@ -22,6 +22,13 @@ $iscc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 6 tidak ditemukan. Pasang dari https://jrsoftware.org/isinfo.php" }
 
-& $iscc /Q "/DVersi=$versi" (Join-Path $PSScriptRoot 'SiskeudesManagerMerden.iss')
+# Kompilasi ke folder sementara lalu salin: antivirus kadang mengunci file baru di folder dist
+# sehingga Inno Setup gagal menulis ikon/resource ("EndUpdateResource failed").
+$sementara = Join-Path ([IO.Path]::GetTempPath()) "SMM-installer"
+New-Item -ItemType Directory -Force $sementara | Out-Null
+& $iscc /Q "/DVersi=$versi" "/O$sementara" (Join-Path $PSScriptRoot 'SiskeudesManagerMerden.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup gagal" }
+$tujuan = Join-Path $akar 'dist\installer'
+New-Item -ItemType Directory -Force $tujuan | Out-Null
+Copy-Item (Join-Path $sementara "Setup-SiskeudesManagerMerden-$versi.exe") $tujuan -Force
 Get-ChildItem (Join-Path $akar 'dist\installer') -Filter "*$versi*.exe" | Select-Object Name, Length
