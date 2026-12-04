@@ -19,7 +19,9 @@ public static class Laporan
     public const string Lampiran1a = "Lampiran 1a – APBDes per Bidang";
     public const string Lampiran1b = "Lampiran 1b – APBDes per Jenis Belanja";
     public const string Lampiran1c = "Lampiran 1c – Penjabaran APBDes";
-    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, Perubahan, SiapInput };
+    public const string DaftarRekening = "Daftar Kode Rekening APB Desa";
+    public const string DaftarKegiatan = "Daftar Bidang, Sub Bidang dan Kegiatan";
+    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
 
     static readonly Brush Garis = new SolidColorBrush(Color.FromRgb(0x88, 0x92, 0xA0));
     static readonly Brush LatarKepala = new SolidColorBrush(Color.FromRgb(0xE3, 0xE9, 0xF1));
@@ -52,6 +54,13 @@ public static class Laporan
             KopLampiran(doc, jenis, desa, info, data);
             IsiLampiran(doc, jenis, data, hasil);
             TandaTanganKades(doc, desa);
+            return doc;
+        }
+        if (jenis is DaftarRekening or DaftarKegiatan)
+        {
+            KopReferensi(doc, jenis, desa);
+            if (jenis == DaftarRekening) IsiDaftarRekening(doc, AppState.Instance.Referensi);
+            else IsiDaftarKegiatan(doc, AppState.Instance.Referensi);
             return doc;
         }
         Kop(doc, jenis, desa, info);
@@ -93,6 +102,56 @@ public static class Laporan
         s.Inlines.Add(new LineBreak());
         s.Inlines.Add(new Run("Bahan musyawarah – bukan dokumen resmi APBDes. Data resmi tetap di Siskeudes.") { FontStyle = FontStyles.Italic });
         doc.Blocks.Add(s);
+    }
+
+    // ------------------------------------------------------------ daftar referensi kode
+
+    static void KopReferensi(FlowDocument doc, string jenis, DataDesa desa)
+    {
+        var p = new Paragraph { TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
+        p.Inlines.Add(new Run(jenis.ToUpperInvariant()) { FontSize = 16, FontWeight = FontWeights.Bold });
+        if (!string.IsNullOrWhiteSpace(desa.NamaDesa))
+        {
+            p.Inlines.Add(new LineBreak());
+            p.Inlines.Add(new Run((desa.NamaDesa.Trim().StartsWith("Desa ", StringComparison.OrdinalIgnoreCase) ? "" : "DESA ") + desa.NamaDesa.Trim().ToUpperInvariant()) { FontSize = 14, FontWeight = FontWeights.SemiBold });
+        }
+        p.Inlines.Add(new LineBreak());
+        p.Inlines.Add(new Run($"Referensi yang tersimpan di aplikasi · dicetak {DateTime.Now:dd MMMM yyyy}") { FontSize = 11.5, FontStyle = FontStyles.Italic });
+        doc.Blocks.Add(p);
+    }
+
+    static void IsiDaftarRekening(FlowDocument doc, Referensi r)
+    {
+        var daftar = r.Rekening.OrderBy(x => x.Kode, KodeComparer.Instance).ToList();
+        doc.Blocks.Add(Teks($"{daftar.Count} kode rekening, {daftar.Count(x => x.Kode.Split('.').Length == 4)} di antaranya kode rincian (4 tingkat) yang dipakai di RAP/RAB.", 11.5));
+        var t = new Tabel(new[] { 1.2, 5.0, 1.4 }, new[] { "Kode Rekening", "Uraian", "Tingkat" }, new[] { false, false, false });
+        foreach (var x in daftar)
+        {
+            var seg = x.Kode.Split('.').Length;
+            var uraian = new string(' ', Math.Max(0, seg - 1) * 3) + x.Nama;
+            if (seg == 1) t.Grup($"{x.Kode}   {x.Nama.ToUpperInvariant()}");
+            else if (seg <= 3) t.Tebal(x.Kode, uraian, EksporReferensi.NamaTingkatRekening(x.Kode));
+            else t.Tambah(x.Kode, uraian, EksporReferensi.NamaTingkatRekening(x.Kode));
+        }
+        doc.Blocks.Add(t.T);
+    }
+
+    static void IsiDaftarKegiatan(FlowDocument doc, Referensi r)
+    {
+        doc.Blocks.Add(Teks($"{r.Bidang.Count} bidang, {r.SubBidang.Count} sub bidang, {r.Kegiatan.Count} kegiatan.", 11.5));
+        var t = new Tabel(new[] { 1.0, 6.0 }, new[] { "Kode", "Uraian" }, new[] { false, false });
+        var subs = r.SubBidang.Select(x => x.Kode).Union(r.Kegiatan.Select(k => k.KodeSubBidang)).Where(x => x != "").Distinct().ToList();
+        foreach (var bid in r.Bidang.Select(x => x.Kode).Union(subs.Select(s => s.Split('.')[0])).Distinct().OrderBy(x => x, KodeComparer.Instance))
+        {
+            t.Grup($"{bid}   {(r.Bidang.FirstOrDefault(x => x.Kode == bid)?.Nama ?? "").ToUpperInvariant()}");
+            foreach (var sub in subs.Where(s => s.Split('.')[0] == bid).OrderBy(x => x, KodeComparer.Instance))
+            {
+                t.Tebal(sub, r.SubBidang.FirstOrDefault(x => x.Kode == sub)?.Nama ?? "");
+                foreach (var k in r.Kegiatan.Where(k => k.KodeSubBidang == sub).OrderBy(k => k.Kode, KodeComparer.Instance))
+                    t.Tambah(k.Kode, "   " + k.Nama);
+            }
+        }
+        doc.Blocks.Add(t.T);
     }
 
     static Paragraph Judul(string teks) => new(new Run(teks))

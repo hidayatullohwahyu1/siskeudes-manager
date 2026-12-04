@@ -211,6 +211,16 @@ public static class UjiOtomatis
         Cek(S.Referensi.Kegiatan.Count >= 297 && Lookup.AdaKegiatan("2.1.01") && Lookup.AdaKegiatan("4.7.97") && Lookup.AdaKegiatan("5.3.00"),
             $"Referensi kegiatan resmi lengkap ({S.Referensi.Kegiatan.Count} kegiatan)");
 
+        // Daftar kode referensi: ekspor Excel bisa diimpor kembali, dan bisa dicetak.
+        var fRef = Path.Combine(folder, "daftar_kode.xlsx");
+        EksporReferensi.Simpan(fRef, S.Referensi, S.Desa);
+        var kodeBaca = ImporExcel.BacaKodeNama(fRef).Select(x => x.Kode).ToHashSet();
+        // Kode satu tingkat (4, 5, 6) sengaja tidak dibaca impor agar nomor urut tidak dikira kode.
+        Cek(S.Referensi.Rekening.Where(x => x.Kode.Contains('.')).All(x => kodeBaca.Contains(x.Kode)) && S.Referensi.Kegiatan.All(x => kodeBaca.Contains(x.Kode)),
+            $"Daftar kode Excel: {S.Referensi.Rekening.Count} rekening & {S.Referensi.Kegiatan.Count} kegiatan terbaca kembali" + string.Concat(S.Referensi.Rekening.Select(x => x.Kode).Concat(S.Referensi.Kegiatan.Select(x => x.Kode)).Where(k => k.Contains('.') && !kodeBaca.Contains(k)).Take(8).Select(k => " [" + k + "]")));
+        foreach (var j in new[] { Laporan.DaftarRekening, Laporan.DaftarKegiatan })
+            Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
+
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
     }
@@ -562,6 +572,11 @@ public static class UjiOtomatis
         Tunggu();
         Render(pv3, Path.Combine(folder, "pratinjau_lampiran1c.png"));
         pv3.Close();
+        var pvRek = new PratinjauWindow(Laporan.DaftarRekening) { Width = 1100, Height = 800, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+        pvRek.Show();
+        Tunggu();
+        Render(pvRek, Path.Combine(folder, "pratinjau_daftar_rekening.png"));
+        pvRek.Close();
         var pv2 = new PratinjauWindow(Laporan.Perubahan) { Width = 1100, Height = 800, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
         pv2.Show();
         Tunggu();

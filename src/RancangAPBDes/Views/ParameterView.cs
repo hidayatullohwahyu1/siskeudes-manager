@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -28,12 +28,12 @@ public class ParameterView : UserControl
             _halaman[_nav.SelectedIndex].Segarkan();
         };
 
-        Tambah("Rekening APB Desa", Rekening());
-        Tambah("Sumber Dana", Sederhana("Sumber Dana", () => S.Referensi.SumberDana, () => new RefSumberDana(), "Kode", 90, "Nama Sumber Dana", o => ((RefSumberDana)o).Kode, (o, baru) => null));
-        Tambah("Bidang", Sederhana("Bidang", () => S.Referensi.Bidang, () => new RefBidang(), "Kode", 80, "Nama Bidang", o => ((RefBidang)o).Kode, (o, baru) => null, urut: true));
-        Tambah("Sub Bidang", Sederhana("Sub Bidang", () => S.Referensi.SubBidang, () => new RefSubBidang(), "Kode", 90, "Nama Sub Bidang", o => ((RefSubBidang)o).Kode, (o, baru) => null, urut: true));
-        Tambah("Referensi Kegiatan", RefKegiatanHalaman());
-        Tambah("Satuan", Satuan());
+        Tambah("Rekening APB Desa", Rekening(), Laporan.DaftarRekening);
+        Tambah("Sumber Dana", Sederhana("Sumber Dana", () => S.Referensi.SumberDana, () => new RefSumberDana(), "Kode", 90, "Nama Sumber Dana", o => ((RefSumberDana)o).Kode, (o, baru) => null), null);
+        Tambah("Bidang", Sederhana("Bidang", () => S.Referensi.Bidang, () => new RefBidang(), "Kode", 80, "Nama Bidang", o => ((RefBidang)o).Kode, (o, baru) => null, urut: true), Laporan.DaftarKegiatan);
+        Tambah("Sub Bidang", Sederhana("Sub Bidang", () => S.Referensi.SubBidang, () => new RefSubBidang(), "Kode", 90, "Nama Sub Bidang", o => ((RefSubBidang)o).Kode, (o, baru) => null, urut: true), Laporan.DaftarKegiatan);
+        Tambah("Referensi Kegiatan", RefKegiatanHalaman(), Laporan.DaftarKegiatan);
+        Tambah("Satuan", Satuan(), null);
         Tambah("Aturan Batas Belanja", Aturan());
 
         _nav.SelectedIndex = 0;
@@ -46,6 +46,13 @@ public class ParameterView : UserControl
     }
 
     public void BukaTab(int i) => _nav.SelectedIndex = i;
+
+    void Tambah(string judul, HalamanData h, string? laporan)
+    {
+        if (laporan != null) h.TambahTombol("Cetak Daftar…", () => CetakDaftar(laporan), butuhUbah: false, tip: "Pratinjau, cetak, atau simpan PDF daftar kode");
+        h.TambahTombol("Ekspor Excel…", EksporExcel, butuhUbah: false, tip: "Simpan seluruh daftar kode (rekening, bidang, kegiatan, sumber dana, satuan) ke Excel");
+        Tambah(judul, h);
+    }
 
     void Tambah(string judul, HalamanData h)
     {
@@ -184,6 +191,36 @@ public class ParameterView : UserControl
         return h;
     }
 
+    void CetakDaftar(string jenis)
+    {
+        if (S.Data == null || S.SkenarioAktif == null) { Pesan.Info("Buka atau buat skenario dulu agar daftar bisa dicetak."); return; }
+        S.Hitung();
+        if (AppState.ModeUji) return;
+        new PratinjauWindow(jenis) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    void EksporExcel()
+    {
+        var dlg = new SaveFileDialog
+        {
+            Filter = "File Excel (*.xlsx)|*.xlsx",
+            FileName = UiBantu.NamaFileAman($"Daftar Kode Rekening dan Kegiatan {S.Desa.NamaDesa}".Trim()) + ".xlsx",
+            InitialDirectory = Folder.DokumenDefault,
+            OverwritePrompt = true
+        };
+        if (AppState.ModeUji || dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            EksporReferensi.Simpan(dlg.FileName, S.Referensi, S.Desa);
+            if (Pesan.Tanya("Daftar kode berhasil disimpan:\n" + dlg.FileName + "\n\nBuka sekarang?")) UiBantu.BukaDenganWindows(dlg.FileName);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Ekspor referensi");
+            Pesan.Galat("Ekspor gagal. Jika file itu sedang dibuka di Excel, tutup dulu lalu coba lagi.", ex);
+        }
+    }
+
     void Lengkapi()
     {
         var n = DefaultReferensi.Lengkapi(S.Referensi);
@@ -208,7 +245,8 @@ public class ParameterView : UserControl
         int tambah = 0, ubah = 0;
         if (rekening)
         {
-            foreach (var (kode, nama) in hasil.Where(h => "456".Contains(h.Kode[0])))
+            // Kode kegiatan (mis. 4.1.01, tingkat ketiga 2 digit) bukan kode rekening: dilewati.
+            foreach (var (kode, nama) in hasil.Where(h => "456".Contains(h.Kode[0]) && !(h.Kode.Split('.') is { Length: 3 } s && s[2].Length == 2)))
             {
                 var ada = r.Rekening.FirstOrDefault(x => x.Kode == kode);
                 if (ada == null) { r.Rekening.Add(new RefRekening { Kode = kode, Nama = nama }); tambah++; }
