@@ -75,17 +75,43 @@ function New-Ikon([int]$n) {
 }
 
 $ukuran = 256, 128, 64, 48, 40, 32, 24, 20, 16
+
+# Entri DIB (BMP 32-bit + AND mask) untuk ukuran < 256: dibaca semua komponen Windows, termasuk ikon jendela
+# WPF dan taskbar. Hanya 256 px yang memakai PNG (format standar ikon besar).
+function Get-Dib([System.Drawing.Bitmap]$bmp) {
+    $n = $bmp.Width
+    $ms = New-Object System.IO.MemoryStream
+    $w = New-Object System.IO.BinaryWriter $ms
+    $w.Write([UInt32]40); $w.Write([Int32]$n); $w.Write([Int32]($n * 2)); $w.Write([UInt16]1); $w.Write([UInt16]32)
+    $w.Write([UInt32]0); $w.Write([UInt32]0); $w.Write([Int32]0); $w.Write([Int32]0); $w.Write([UInt32]0); $w.Write([UInt32]0)
+    for ($y = $n - 1; $y -ge 0; $y--) {
+        for ($x = 0; $x -lt $n; $x++) { $c = $bmp.GetPixel($x, $y); $w.Write([byte]$c.B); $w.Write([byte]$c.G); $w.Write([byte]$c.R); $w.Write([byte]$c.A) }
+    }
+    $stride = [int]([Math]::Ceiling($n / 32.0) * 4)
+    for ($y = $n - 1; $y -ge 0; $y--) {
+        $baris = New-Object byte[] $stride
+        for ($x = 0; $x -lt $n; $x++) { if ($bmp.GetPixel($x, $y).A -eq 0) { $baris[[int][Math]::Floor($x / 8)] = $baris[[int][Math]::Floor($x / 8)] -bor (0x80 -shr ($x % 8)) } }
+        $w.Write($baris)
+    }
+    $w.Flush()
+    return $ms.ToArray()
+}
+
 $png = @()
 foreach ($n in $ukuran) {
     $b = New-Ikon $n
-    $ms = New-Object System.IO.MemoryStream
-    $b.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    if ($n -eq 256) { $b.Save((Join-Path $Keluar "app-256.png"), [System.Drawing.Imaging.ImageFormat]::Png) }
+    if ($n -eq 256) {
+        $ms = New-Object System.IO.MemoryStream
+        $b.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        $b.Save((Join-Path $Keluar "app-256.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $data = $ms.ToArray()
+    }
+    else { $data = Get-Dib $b }
     $b.Dispose()
-    $png += , @($n, $ms.ToArray())
+    $png += , @($n, $data)
 }
 
-# Susun file .ico (entri PNG; didukung Windows Vista ke atas).
+# Susun file .ico.
 $fs = [System.IO.File]::Create((Join-Path $Keluar "app.ico"))
 $w = New-Object System.IO.BinaryWriter $fs
 $w.Write([UInt16]0); $w.Write([UInt16]1); $w.Write([UInt16]$png.Count)

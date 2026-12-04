@@ -103,4 +103,6 @@ Name: "{group}\Hapus {#NamaApp}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#NamaApp}"; Filename: "{app}\{#Exe}"; Tasks: desktopicon
 
 [Run]
+; Segarkan cache ikon Windows agar ikon baru langsung tampil di taskbar/Start Menu.
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden nowait skipifdoesntexist
 Filename: "{app}\{#Exe}"; Description: "Jalankan {#NamaApp}"; Flags: nowait postinstall skipifsilent

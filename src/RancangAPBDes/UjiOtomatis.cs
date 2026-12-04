@@ -663,6 +663,9 @@ public static class UjiOtomatis
         data.Catatan = "Disepakati prioritas jalan Dusun Satu. Usulan lampu jalan ditunda ke tahun berikutnya.";
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    static extern IntPtr KirimPesan(IntPtr hwnd, int pesan, IntPtr w, IntPtr l);
+
     static void AmbilGambar(string folder, AppState S)
     {
         var ukuran = new (int w, int h, double zoom, string nama)[]
@@ -673,6 +676,14 @@ public static class UjiOtomatis
         };
         var w = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0, ShowActivated = false };
         w.Show();
+        // Ikon jendela (dipakai taskbar): besar 32 px & kecil 16 px harus tersedia.
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            var besar = KirimPesan(hwnd, 0x7F, (IntPtr)1, IntPtr.Zero);
+            var kecil = KirimPesan(hwnd, 0x7F, (IntPtr)0, IntPtr.Zero);
+            if (kecil == IntPtr.Zero) kecil = KirimPesan(hwnd, 0x7F, (IntPtr)2, IntPtr.Zero);
+            Cek(besar != IntPtr.Zero && kecil != IntPtr.Zero, "Ikon jendela untuk taskbar tersedia (besar & kecil)");
+        }
         foreach (var (lebar, tinggi, zoom, nama) in ukuran)
         {
             w.WindowState = WindowState.Normal;
