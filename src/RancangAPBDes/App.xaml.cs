@@ -94,7 +94,7 @@ public partial class App : Application
                     S.Hitung();
                     var h = S.Hasil!;
                     sb.AppendLine($"== {s.Tahun} {s.Nama}: {h.JumlahKesalahan} kesalahan");
-                    foreach (var p in h.Peringatan.Where(p => p.Level == "Kesalahan"))
+                    foreach (var p in h.Peringatan.Where(p => p.Level == "Kesalahan" || p.Teks.StartsWith("[")))
                         sb.AppendLine($"  ✖ {p.Teks}\n    Solusi: {p.Solusi}\n    Tombol: {p.LabelTujuan} ({p.Tujuan})");
                 }
             }

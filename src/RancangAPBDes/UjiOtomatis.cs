@@ -92,6 +92,7 @@ public static class UjiOtomatis
             UjiTahunBaru(S);
             UjiPerubahan(S);
             UjiKomposisiSumberDana();
+            UjiRegulasi();
 
             // File rusak / bukan data
             var palsu = Path.Combine(folder, "palsu.apbdes");
@@ -246,6 +247,7 @@ public static class UjiOtomatis
         Cek(jmlPka == d.Kegiatan.Count && namaPka.Sum(n => KegiatanPelaksana.Daftar(d, n).Sum(k => k.Total)) == d.Kegiatan.Sum(k => k.Total),
             $"Kegiatan per pelaksana: {namaPka.Count} pelaksana, {jmlPka} kegiatan = semua kegiatan");
         Cek(Laporan.Buat(Laporan.PerPelaksana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerPelaksana);
+        Cek(Laporan.Buat(Laporan.PublikasiDd, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + Laporan.PublikasiDd);
 
         // Daftar kode referensi: ekspor Excel bisa diimpor kembali, dan bisa dicetak.
         var fRef = Path.Combine(folder, "daftar_kode.xlsx");
@@ -259,6 +261,49 @@ public static class UjiOtomatis
 
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
+    }
+
+    /// <summary>Permendes PDT 11/2026 dan PMK 82/2026: setiap pelanggaran terdeteksi, data patuh tidak diberi peringatan.</summary>
+    static void UjiRegulasi()
+    {
+        RincianAnggaran R(string rek, string uraian, decimal vol, decimal harga, string sd = "") =>
+            new() { KodeRekening = rek, Uraian = uraian, Volume = vol, HargaSatuan = harga, SumberDana = sd };
+        Kegiatan K(string sub, int no, string nama, string sd, string pktd, params RincianAnggaran[] rinci)
+        {
+            var k = new Kegiatan { KodeSubBidang = sub, NoUrut = no, Nama = nama };
+            var p = new Paket { Nama = nama, SumberDana = sd, Pktd = pktd };
+            foreach (var r in rinci) p.Rincian.Add(r);
+            k.Paket.Add(p);
+            return k;
+        }
+        var d = new DataSkenario();
+        d.Pendapatan.Add(R("4.2.1.01", "Dana Desa", 1, 1_000_000_000, "DDS"));
+        d.Pendapatan.Add(R("4.2.3.01", "ADD", 1, 500_000_000, "ADD"));
+        d.Kegiatan.Add(K("1.1", 2, "Siltap Perangkat", "DDS", "Non PKTD", R("5.1.2.01", "Siltap Sekdes", 12, 3_000_000)));
+        d.Kegiatan.Add(K("1.4", 1, "Musdes", "DDS", "Non PKTD", R("5.2.3.02", "Perjalanan dinas ke provinsi", 2, 1_500_000)));
+        d.Kegiatan.Add(K("1.2", 3, "Rehab Gedung Kantor Desa", "DDS", "Non PKTD", R("5.3.4.03", "Semen dan pasir", 1, 30_000_000), R("5.3.4.02", "Upah tukang", 10, 150_000)));
+        d.Kegiatan.Add(K("2.3", 10, "Jalan Desa", "DDS", "PKTD", R("5.3.5.03", "Material jalan", 1, 90_000_000), R("5.3.5.02", "Upah pekerja", 100, 100_000)));
+        d.Kegiatan.Add(K("3.2", 1, "Rehab Masjid Dusun", "DDS", "Non PKTD", R("5.2.7.99", "Bantuan material masjid", 1, 5_000_000)));
+        d.Kegiatan.Add(K("1.1", 4, "Operasional", "ADD", "Non PKTD", R("5.2.1.01", "ATK", 1, 50_000_000)));
+        var p = CekRegulasi.Periksa(d);
+        bool Ada(string kata) => p.Any(x => x.Teks.Contains(kata) && x.Solusi != "" && x.Tujuan != "");
+        Cek(Ada("honorarium/penghasilan"), "Regulasi: Dana Desa untuk Siltap/honor perangkat terdeteksi");
+        Cek(Ada("perjalanan dinas luar kabupaten"), "Regulasi: perjalanan dinas luar kabupaten dari Dana Desa terdeteksi");
+        Cek(Ada("melebihi batas rehabilitasi ringan") && Ada("memuat upah tenaga kerja"), "Regulasi: kantor desa > Rp25 jt & upah dari Dana Desa terdeteksi");
+        Cek(Ada("Upah Padat Karya Tunai kegiatan 2.3.10") && p.First(x => x.Teks.Contains("2.3.10")).Solusi.Contains("Tambah porsi upah"), "Regulasi: upah PKTD 10% (< 30%) terdeteksi dengan solusi");
+        Cek(Ada("tempat ibadah"), "Regulasi: Dana Desa untuk tempat ibadah terdeteksi");
+        Cek(Ada(CekRegulasi.Pmk), "Regulasi: Siltap bukan dari ADD padahal ADD dipakai belanja lain (PMK 82/2026)");
+
+        // Data patuh: Siltap dari ADD, PKTD upah 40%, kantor tanpa Dana Desa → tidak ada catatan regulasi.
+        var ok = new DataSkenario();
+        ok.Pendapatan.Add(R("4.2.1.01", "Dana Desa", 1, 1_000_000_000, "DDS"));
+        ok.Pendapatan.Add(R("4.2.3.01", "ADD", 1, 500_000_000, "ADD"));
+        ok.Kegiatan.Add(K("1.1", 2, "Siltap Perangkat", "ADD", "Non PKTD", R("5.1.2.01", "Siltap Sekdes", 12, 3_000_000)));
+        ok.Kegiatan.Add(K("2.3", 10, "Jalan Desa", "DDS", "PKTD", R("5.3.5.03", "Material jalan", 1, 60_000_000), R("5.3.5.02", "Upah pekerja", 400, 100_000)));
+        ok.Kegiatan.Add(K("1.2", 3, "Rehab Gedung Kantor Desa", "PAD", "Non PKTD", R("5.3.4.03", "Semen", 1, 30_000_000)));
+        var p2 = CekRegulasi.Periksa(ok);
+        Cek(p2.Count == 0, "Regulasi: data patuh tanpa catatan" + (p2.Count > 0 ? " — " + p2[0].Teks : ""));
+        Cek(CekRegulasi.KegiatanDanaDesa(ok).Single().Dd == 100_000_000, "Publikasi Dana Desa: kegiatan & nilai DDS");
     }
 
     /// <summary>Satu kegiatan dibiayai beberapa sumber dana (mis. Pilkades: ADD, PBH, PAD, DLL).</summary>

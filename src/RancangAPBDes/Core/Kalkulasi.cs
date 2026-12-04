@@ -277,6 +277,10 @@ public static class Kalkulasi
             }
         }
 
+        // ---- regulasi (Permendes PDT 11/2026, PMK 82/2026) ----
+        try { peringatan.AddRange(CekRegulasi.Periksa(d)); }
+        catch (Exception ex) { Log.Error(ex, "Cek regulasi"); }
+
         return new HasilHitung
         {
             TotalPendapatan = pend,

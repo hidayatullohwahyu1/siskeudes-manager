@@ -61,6 +61,12 @@ public class BantuanView : UserControl
             "Jika file berisi kolom SEMULA dan MENJADI, aplikasi membuat dua skenario sehingga bisa langsung dibandingkan.",
             "Baris yang jumlahnya tidak sama dengan Volume × Harga Satuan ditampilkan untuk dicek, karena Siskeudes selalu memakai rumus tersebut.");
 
+        Bagian("Pemeriksaan regulasi otomatis (TA 2027)",
+            "Permendes PDT Nomor 11 Tahun 2026 (Rincian Prioritas Penggunaan Dana Desa): Beranda memberi peringatan bila Dana Desa (DDS) dipakai untuk honorarium/Siltap/jaminan sosial Kepala Desa, perangkat, atau BPD; perjalanan dinas luar kabupaten (5.2.3.02); tempat ibadah; bimtek/studi banding aparatur; kantor/balai Desa lebih dari Rp25 juta atau memuat upah; serta upah Padat Karya Tunai di luar 30%–50% dari biaya kegiatan (paket bertanda PKTD).",
+            "PMK Nomor 82 Tahun 2026: ADD hasil pemotongan DAU diprioritaskan untuk Penghasilan Tetap. Beranda mengingatkan bila Siltap dibiayai selain ADD padahal ADD dipakai untuk belanja lain.",
+            "Laporan › Publikasi Penggunaan Dana Desa: daftar kegiatan, lokasi, besaran Dana Desa, dan sumber dana untuk baliho/papan informasi (Permendes Pasal 15).",
+            "Pemeriksaan ini membantu, bukan pengganti verifikasi pendamping/kecamatan. Hal yang butuh dokumen (berita acara Musdes, rekomendasi APIP, data penerima) tetap dicek manual.");
+
         Bagian("Perubahan APBDes di tengah tahun (regulasi/kebijakan baru)",
             "Pilih APBDes yang sudah diposting, lalu Simulasi › Buat Perubahan APBDes. Seluruh isi disalin ke skenario Perubahan yang tertaut ke APBDes Semula; Semula tetap utuh.",
             "Tambahkan kegiatan baru di Isian Data Anggaran (kode kegiatan resmi tersedia lewat tombol …) dan isi RAB dengan kode rekening yang diperlukan; ubah pendapatan/pembiayaan bila ada tambahan dana.",

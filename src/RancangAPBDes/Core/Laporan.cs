@@ -21,9 +21,10 @@ public static class Laporan
     public const string Lampiran1c = "Lampiran 1c – Penjabaran APBDes";
     public const string PerSumberDana = "Penggunaan per Sumber Dana";
     public const string PerPelaksana = "Kegiatan per Pelaksana (PKA)";
+    public const string PublikasiDd = "Publikasi Penggunaan Dana Desa";
     public const string DaftarRekening = "Daftar Kode Rekening APB Desa";
     public const string DaftarKegiatan = "Daftar Bidang, Sub Bidang dan Kegiatan";
-    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, PerSumberDana, PerPelaksana, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
+    public static readonly string[] Jenis = { Ringkasan, Lampiran1a, Lampiran1b, Lampiran1c, Rpjm, Rkp, Pendapatan, Rab, Pembiayaan, Rak, PerSumberDana, PerPelaksana, PublikasiDd, Perubahan, SiapInput, DaftarRekening, DaftarKegiatan };
 
     static readonly Brush Garis = new SolidColorBrush(Color.FromRgb(0x88, 0x92, 0xA0));
     static readonly Brush LatarKepala = new SolidColorBrush(Color.FromRgb(0xE3, 0xE9, 0xF1));
@@ -78,6 +79,7 @@ public static class Laporan
             case Rak: IsiRak(doc, data); TandaTangan(doc, desa); break;
             case PerSumberDana: IsiPerSumberDana(doc, data); TandaTangan(doc, desa); break;
             case PerPelaksana: IsiPerPelaksana(doc, desa, data); TandaTangan(doc, desa); break;
+            case PublikasiDd: IsiPublikasiDd(doc, data, info); TandaTangan(doc, desa); break;
             default: IsiRingkasan(doc, desa, data, hasil); break;
         }
         return doc;
@@ -145,6 +147,23 @@ public static class Laporan
     }
 
     static string Rp(decimal v) => Kalkulasi.Rp(v);
+
+    /// <summary>Permendes PDT 11/2026 Pasal 15: publikasi minimal memuat nama kegiatan, lokasi, besaran anggaran, dan sumber pendanaan.</summary>
+    static void IsiPublikasiDd(FlowDocument doc, DataSkenario d, SkenarioInfo info)
+    {
+        var list = CekRegulasi.KegiatanDanaDesa(d);
+        var pagu = d.Pendapatan.Concat(d.PenerimaanPembiayaan).Where(r => string.Equals(r.SumberDana?.Trim(), "DDS", StringComparison.OrdinalIgnoreCase)).Sum(r => r.Jumlah);
+        doc.Blocks.Add(Teks($"Bahan publikasi Prioritas Penggunaan Dana Desa tahun {info.Tahun} (Permendes PDT Nomor 11 Tahun 2026 Pasal 13–16), untuk baliho, papan informasi, atau situs web Desa. Pagu Dana Desa {Rp(pagu)}, digunakan {Rp(list.Sum(x => x.Dd))}.", 12));
+        if (list.Count == 0) { doc.Blocks.Add(Teks("Belum ada kegiatan yang dibiayai Dana Desa (sumber dana DDS).")); return; }
+        var t = new Tabel(new[] { 1.0, 4.2, 2.2, 2.0, 1.6 }, new[] { "Kode", "Nama Kegiatan", "Lokasi", "Dana Desa (Rp)", "Sumber Dana" }, new[] { false, false, false, true, false });
+        foreach (var bid in list.GroupBy(x => x.K.KodeSubBidang.Split('.')[0]).OrderBy(g => g.Key, KodeComparer.Instance))
+        {
+            t.Grup($"Bidang {bid.Key} {Lookup.NamaBidang(bid.Key)}");
+            foreach (var (k, dd, _) in bid) t.Tambah(k.Kode, k.Nama, string.IsNullOrWhiteSpace(k.Lokasi) ? "-" : k.Lokasi, N0(dd), k.KodeSumberDana);
+        }
+        t.Tebal("", "JUMLAH DANA DESA", "", N0(list.Sum(x => x.Dd)), "");
+        doc.Blocks.Add(t.T);
+    }
 
     static void IsiPerPelaksana(FlowDocument doc, DataDesa desa, DataSkenario d)
     {
