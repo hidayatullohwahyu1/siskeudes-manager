@@ -65,6 +65,8 @@
                     </MenuItem>
                 </MenuItem>
                 <MenuItem Header="_Simulasi">
+                    <MenuItem Header="Sejarah Perubahan (History)…" Click="Sejarah_Click" InputGestureText="Ctrl+H"/>
+                    <Separator/>
                     <MenuItem Header="Skenario Baru (kosong)…" Click="SkenarioBaru_Click"/>
                     <MenuItem Header="Salin Skenario Ini…" Click="SkenarioSalin_Click"/>
                     <MenuItem Header="Buat APBDes Tahun Baru (pilih kode rekening yang dibawa)…" Click="TahunBaru_Click"/>
@@ -123,6 +125,8 @@
                         ToolTip="Batalkan perubahan terakhir (Ctrl+Z)"/>
                 <Button Content="↷ Ulangi" Style="{StaticResource TombolAlat}" Click="Ulangi_Click" IsEnabled="{Binding BisaUlangi}"
                         ToolTip="Ulangi perubahan yang dibatalkan (Ctrl+Y)"/>
+                <Button Content="☰ Sejarah" Style="{StaticResource TombolAlat}" Click="Sejarah_Click"
+                        ToolTip="Sejarah perubahan: lihat 10 langkah terakhir dan kembali ke salah satunya (Ctrl+H)"/>
                 <Rectangle Width="1" Fill="{StaticResource Garis}" Margin="6,3"/>
                 <Button Content="Cetak" Style="{StaticResource TombolAlat}" Click="Cetak_Click" ToolTip="Pratinjau &amp; cetak laporan (Ctrl+P)"/>
                 <Button Content="Excel" Style="{StaticResource TombolAlat}" Click="Ekspor_Click" ToolTip="Ekspor ke Excel"/>

@@ -110,7 +110,8 @@ public class BantuanView : UserControl
             "Satu tahun anggaran boleh punya beberapa skenario, misalnya \"Usulan Kades\", \"Hasil Musdes\", \"Alternatif DD turun\".",
             "Simulasi › Salin Skenario Ini sebelum mencoba perubahan besar; skenario asli tetap aman.",
             "Simulasi › Bandingkan Skenario menampilkan Semula – Menjadi – Bertambah/(Berkurang).",
-            "↶ Batalkan (Ctrl+Z) dan ↷ Ulangi (Ctrl+Y) untuk mengembalikan perubahan.");
+            "↶ Batalkan (Ctrl+Z) dan ↷ Ulangi (Ctrl+Y) untuk mengembalikan perubahan.",
+            "☰ Sejarah (Ctrl+H, atau Simulasi › Sejarah Perubahan): daftar 10 langkah terakhir beserta jam dan keterangannya (mis. \"Ubah rincian … volume 12 → 13\", \"Hapus kegiatan 1.4.10\"). Klik satu langkah untuk kembali ke keadaan itu sekaligus; langkah sesudahnya tampil abu-abu dan masih bisa diklik untuk maju lagi sampai Anda membuat perubahan baru.");
 
         Bagian("Keamanan data",
             "File data .apbdes tersimpan di Dokumen\\Rancang APBDes (bisa dipindah lewat File › Simpan Salinan Sebagai).",

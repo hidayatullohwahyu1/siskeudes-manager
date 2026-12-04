@@ -271,6 +271,19 @@ public partial class MainWindow : Window
     }
 
     void Batalkan_Click(object sender, RoutedEventArgs e) { AkhiriIsian(); S.Batalkan(); }
+
+    SejarahWindow? _sejarah;
+    /// <summary>Panel Sejarah tidak modal (seperti History Photoshop): tetap terbuka sambil bekerja.</summary>
+    void Sejarah_Click(object sender, RoutedEventArgs e)
+    {
+        if (S.SkenarioAktif == null) return;
+        AkhiriIsian();
+        S.SimpanSegera();
+        if (AppState.ModeUji) return;
+        if (_sejarah is { IsLoaded: true }) { _sejarah.Activate(); return; }
+        _sejarah = new SejarahWindow { Owner = this };
+        _sejarah.Show();
+    }
     void Ulangi_Click(object sender, RoutedEventArgs e) { AkhiriIsian(); S.Ulangi(); }
 
     // ------------------------------------------------------------ laporan
@@ -637,6 +650,7 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.Z) { AkhiriIsian(); S.Batalkan(); e.Handled = true; }
             else if (e.Key == Key.Y) { AkhiriIsian(); S.Ulangi(); e.Handled = true; }
+            else if (e.Key == Key.H) { Sejarah_Click(this, new RoutedEventArgs()); e.Handled = true; }
         }
     }
 

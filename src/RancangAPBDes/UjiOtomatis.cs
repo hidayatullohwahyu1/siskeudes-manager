@@ -91,6 +91,7 @@ public static class UjiOtomatis
             UjiEksporBolakBalik(folder, S);
             UjiTahunBaru(S);
             UjiPerubahan(S);
+            UjiSejarah(S);
             UjiKomposisiSumberDana();
             UjiRegulasi();
 
@@ -409,6 +410,38 @@ public static class UjiOtomatis
         var harap = new Dictionary<string, decimal> { ["ADD"] = 10_000_000, ["PBH"] = 6_000_000, ["PAD"] = 3_000_000, ["DLL"] = 1_000_000 };
         Cek(harap.All(x => sesudah[x.Key] - sebelum[x.Key] == x.Value && pesan.Contains($"{x.Key} (") && pesan.Contains($"+{Kalkulasi.Rp(x.Value)}")),
             "Hapus kegiatan multi sumber dana: ADD +10 jt, PBH +6 jt, PAD +3 jt, DLL +1 jt kembali ke masing-masing");
+    }
+
+    /// <summary>Sejarah (History): keterangan tiap langkah, lompat mundur/maju beberapa langkah sekaligus.</summary>
+    static void UjiSejarah(AppState S)
+    {
+        S.SimpanSegera();
+        var d = S.Data!;
+        string Isi() => AppState.Serialize(S.Data!);
+        var awal = Isi();
+        var r = d.Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).First(x => x.Volume > 0);
+        r.Volume += 1; S.SimpanSegera();
+        var s1 = Isi();
+        S.Data!.Pendapatan.Add(new RincianAnggaran { KodeRekening = "4.1.4.90", Uraian = "Uji sejarah", Volume = 1, HargaSatuan = 1_000_000, SumberDana = "PAD" }); S.SimpanSegera();
+        var s2 = Isi();
+        var kh = S.Data!.Kegiatan.Last(); S.Data!.Kegiatan.Remove(kh); S.SimpanSegera();
+        var s3 = Isi();
+        var rw = S.RiwayatTampil;
+        var tiga = rw.Where(x => x.Posisi > -4 && x.Posisi <= 0).OrderBy(x => x.Posisi).Select(x => x.Keterangan).ToList();
+        Cek(rw.Last().Sekarang && tiga.Count == 4 && tiga[1].StartsWith("Ubah rincian") && tiga[1].Contains("volume") && tiga[2].Contains("Tambah rincian \"Uji sejarah\"") && tiga[3].StartsWith("Hapus kegiatan " + kh.Kode),
+            "Sejarah: keterangan langkah — " + string.Join(" | ", tiga.Skip(1)));
+        Cek(rw.Count(x => x.Posisi < 0) <= Riwayat.Tampil, $"Sejarah: paling banyak {Riwayat.Tampil} langkah ke belakang ditampilkan");
+        S.LompatKe(-3);
+        Cek(Isi() == awal && S.RiwayatTampil.Count(x => x.DiBatalkan) == 3, "Sejarah: lompat 3 langkah ke belakang sekaligus → kembali ke keadaan awal, 3 langkah abu-abu");
+        S.LompatKe(2);
+        Cek(Isi() == s2 && S.RiwayatTampil.Count(x => x.DiBatalkan) == 1, "Sejarah: maju 2 langkah → keadaan setelah tambah pendapatan");
+        S.Batalkan();
+        Cek(Isi() == s1, "Sejarah: Batalkan biasa tetap berjalan bersama Sejarah");
+        S.Data!.Catatan += " (uji)"; S.SimpanSegera();
+        Cek(S.RiwayatTampil.All(x => !x.DiBatalkan) && S.RiwayatTampil.Last().Keterangan == "Ubah catatan musyawarah", "Sejarah: perubahan baru menghapus langkah yang dibatalkan");
+        // Kembalikan seperti semula agar uji berikutnya tidak terpengaruh.
+        S.GantiIsiSkenario(AppState.Deserialize<DataSkenario>(awal)!, "Pulihkan setelah uji sejarah");
+        Cek(Isi() == awal && s3 != awal && S.RiwayatTampil.Last().Keterangan == "Pulihkan setelah uji sejarah", "Sejarah: GantiIsiSkenario tercatat dengan keterangannya");
     }
 
     /// <summary>Perubahan APBDes di tengah tahun: kegiatan baru karena regulasi, dihitung otomatis terhadap Semula.</summary>
@@ -904,6 +937,12 @@ public static class UjiOtomatis
             kp.Width = 720; kp.Height = 420; Tunggu();
             AuditTampilan.Periksa(kp, "kegiatan per pelaksana (kecil)");
             kp.Close();
+            var sj = new SejarahWindow { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            sj.Show(); Tunggu();
+            Render(sj, Path.Combine(folder, "sejarah.png"));
+            AuditTampilan.Periksa(sj, "sejarah");
+            Cek(sj.JumlahLangkah >= 1, $"Panel Sejarah: {sj.JumlahLangkah} langkah tampil");
+            sj.Close();
             var tw = new TentangWindow { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
             tw.Show(); Tunggu();
             Render(tw, Path.Combine(folder, "tentang.png"));

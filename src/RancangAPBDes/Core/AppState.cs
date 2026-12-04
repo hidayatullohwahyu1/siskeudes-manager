@@ -19,8 +19,12 @@ public sealed class AppState : Bindable
     readonly DispatcherTimer _timerSimpan;
     readonly DispatcherTimer _timerHitung;
     string _lastDesa = "", _lastRef = "", _lastData = "", _lastRencana = "";
-    readonly List<string> _undo = new();
-    readonly List<string> _redo = new();
+    readonly List<Langkah> _undo = new();
+    readonly List<Langkah> _redo = new();
+    string _labelSekarang = "Buka skenario";
+    DateTime _waktuSekarang = DateTime.Now;
+    Langkah LangkahSekarang => new() { Json = _lastData, Keterangan = _labelSekarang, Waktu = _waktuSekarang };
+    void JadikanSekarang(Langkah l) { _labelSekarang = l.Keterangan; _waktuSekarang = l.Waktu; }
     bool _galatDitampilkan;
     bool _sedangIsi;
 
@@ -400,9 +404,11 @@ public sealed class AppState : Bindable
             if (ubahRencana) _lastRencana = rencana;
             if (ubahData)
             {
-                _undo.Add(_lastData);
+                _undo.Add(LangkahSekarang);
                 if (_undo.Count > 300) _undo.RemoveAt(0);
                 _redo.Clear();
+                _labelSekarang = Riwayat.Bandingkan(_lastData, data!);
+                _waktuSekarang = now;
                 _lastData = data!;
                 _aktif!.Diubah = now;
                 RaiseStatusEdit();
@@ -581,6 +587,8 @@ public sealed class AppState : Bindable
         _lastData = data == null ? "" : Serialize(data);
         _undo.Clear();
         _redo.Clear();
+        _labelSekarang = info == null ? "" : $"Buka skenario \"{info.Nama}\"";
+        _waktuSekarang = DateTime.Now;
         OnPropertyChanged(nameof(SkenarioAktif));
         RaiseStatusEdit();
         DataDiganti?.Invoke();
@@ -594,6 +602,7 @@ public sealed class AppState : Bindable
         OnPropertyChanged(nameof(SkenarioFinal));
         OnPropertyChanged(nameof(BisaBatalkan));
         OnPropertyChanged(nameof(BisaUlangi));
+        OnPropertyChanged(nameof(RiwayatTampil));
     }
 
     public void BuatSkenario(string nama, int tahun, bool salinDariAktif)
@@ -696,8 +705,9 @@ public sealed class AppState : Bindable
         if (_undo.Count == 0) return;
         var sebelumnya = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
-        _redo.Add(_lastData);
-        Terapkan(sebelumnya);
+        _redo.Add(LangkahSekarang);
+        JadikanSekarang(sebelumnya);
+        Terapkan(sebelumnya.Json);
     }
 
     public void Ulangi()
@@ -707,18 +717,69 @@ public sealed class AppState : Bindable
         if (_redo.Count == 0) return;
         var berikut = _redo[^1];
         _redo.RemoveAt(_redo.Count - 1);
-        _undo.Add(_lastData);
-        Terapkan(berikut);
+        _undo.Add(LangkahSekarang);
+        JadikanSekarang(berikut);
+        Terapkan(berikut.Json);
     }
 
     /// <summary>Mengganti isi skenario aktif sekaligus (mis. hasil impor pembaruan); bisa dikembalikan dengan Batalkan.</summary>
-    public void GantiIsiSkenario(DataSkenario baru)
+    public void GantiIsiSkenario(DataSkenario baru, string keterangan = "Perbarui dari Excel")
     {
         if (!BisaUbah) return;
         SimpanSegera();
-        _undo.Add(_lastData);
+        _undo.Add(LangkahSekarang);
         _redo.Clear();
+        _labelSekarang = keterangan;
+        _waktuSekarang = DateTime.Now;
         Terapkan(Serialize(baru));
+    }
+
+    /// <summary>
+    /// Sejarah (seperti History Photoshop): langkah-langkah terakhir sebelum keadaan sekarang, keadaan sekarang,
+    /// dan langkah yang sudah dibatalkan (bisa diulang). Posisi negatif = mundur, positif = maju.
+    /// </summary>
+    public List<BarisRiwayat> RiwayatTampil
+    {
+        get
+        {
+            var hasil = new List<BarisRiwayat>();
+            if (_aktif == null) return hasil;
+            int mulai = Math.Max(0, _undo.Count - Riwayat.Tampil);
+            for (int i = mulai; i < _undo.Count; i++)
+                hasil.Add(Baris(_undo[i], i - _undo.Count));
+            hasil.Add(Baris(LangkahSekarang, 0));
+            for (int j = 1; j <= Math.Min(Riwayat.Tampil, _redo.Count); j++)
+                hasil.Add(Baris(_redo[^j], j));
+            return hasil;
+        }
+    }
+
+    static BarisRiwayat Baris(Langkah l, int posisi) => new()
+    {
+        Posisi = posisi, Keterangan = l.Keterangan, Jam = l.Waktu.ToString("HH:mm:ss"), Ringkas = Riwayat.Ringkasan(l.Json)
+    };
+
+    /// <summary>Lompat ke langkah tertentu dalam sejarah sekaligus (posisi seperti pada <see cref="RiwayatTampil"/>).</summary>
+    public void LompatKe(int posisi)
+    {
+        if (!BisaUbah || posisi == 0) return;
+        SimpanSegera();
+        if (posisi < 0 && -posisi > _undo.Count) return;
+        if (posisi > 0 && posisi > _redo.Count) return;
+        for (int i = 0; i < Math.Abs(posisi); i++)
+        {
+            if (posisi < 0)
+            {
+                var l = _undo[^1]; _undo.RemoveAt(_undo.Count - 1);
+                _redo.Add(LangkahSekarang); _lastData = l.Json; JadikanSekarang(l);
+            }
+            else
+            {
+                var l = _redo[^1]; _redo.RemoveAt(_redo.Count - 1);
+                _undo.Add(LangkahSekarang); _lastData = l.Json; JadikanSekarang(l);
+            }
+        }
+        Terapkan(_lastData);
     }
 
     void Terapkan(string json)
