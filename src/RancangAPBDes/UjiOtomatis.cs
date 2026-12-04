@@ -391,6 +391,20 @@ public static class UjiOtomatis
         Cek(sd.Count == 4 && sd[0] == ("ADD", 10_000_000m) && sd.Sum(x => x.Nilai) == k.Total && sd.Any(x => x == ("PAD", 3_000_000m)),
             "Komposisi sumber dana: ADD 10 jt, PBH 6 jt, PAD 3 jt, DLL 1 jt = pagu kegiatan");
         Cek(k.KodeSumberDana == "ADD, PBH, PAD, DLL" && k.KomposisiSumberDana.Contains("(50%)"), "Komposisi sumber dana: teks — " + k.KomposisiSumberDana);
+
+        // Hapus kegiatan multi sumber dana: setiap sumber dana kembali sebesar porsinya masing-masing.
+        var d = new DataSkenario();
+        foreach (var (kodeSd, v) in new[] { ("ADD", 50_000_000m), ("PBH", 20_000_000m), ("PAD", 10_000_000m), ("DLL", 5_000_000m) })
+            d.Pendapatan.Add(new RincianAnggaran { KodeRekening = "4.1.4.90", Uraian = "Pendapatan " + kodeSd, Volume = 1, HargaSatuan = v, SumberDana = kodeSd });
+        d.Kegiatan.Add(k);
+        var refr = AppState.Instance.Referensi;
+        var sebelum = Kalkulasi.Hitung(d, refr).PerSumberDana.ToDictionary(x => x.Kode, x => x.Sisa);
+        var pesan = Views.IsianAnggaranView.PesanHapusKegiatan(d, refr, new[] { k });
+        d.Kegiatan.Remove(k);
+        var sesudah = Kalkulasi.Hitung(d, refr).PerSumberDana.ToDictionary(x => x.Kode, x => x.Sisa);
+        var harap = new Dictionary<string, decimal> { ["ADD"] = 10_000_000, ["PBH"] = 6_000_000, ["PAD"] = 3_000_000, ["DLL"] = 1_000_000 };
+        Cek(harap.All(x => sesudah[x.Key] - sebelum[x.Key] == x.Value && pesan.Contains($"{x.Key} (") && pesan.Contains($"+{Kalkulasi.Rp(x.Value)}")),
+            "Hapus kegiatan multi sumber dana: ADD +10 jt, PBH +6 jt, PAD +3 jt, DLL +1 jt kembali ke masing-masing");
     }
 
     /// <summary>Perubahan APBDes di tengah tahun: kegiatan baru karena regulasi, dihitung otomatis terhadap Semula.</summary>
