@@ -506,6 +506,7 @@ public class HalamanData : UserControl
                 _tabel.ItemsSource = null;
                 _tabel.Visibility = Visibility.Hidden;
                 _kosong.Text = syarat;
+                _kosong.Margin = new Thickness(12);
                 _kosong.Visibility = Visibility.Visible;
             }
             else
@@ -546,6 +547,10 @@ public class HalamanData : UserControl
             if (disaring && n == 0 && syarat == null)
             {
                 _kosong.Text = $"Tidak ada data yang cocok dengan \"{_cari.Text.Trim()}\". Coba kata lain atau tekan Esc untuk mengosongkan pencarian.";
+                // Pesan diletakkan di bawah baris judul kolom agar tidak menumpuk.
+                _tabel.UpdateLayout();
+                var tinggiJudul = UiBantu.Turunan<System.Windows.Controls.Primitives.DataGridColumnHeadersPresenter>(_tabel).FirstOrDefault()?.ActualHeight ?? 0;
+                _kosong.Margin = new Thickness(12, (tinggiJudul > 0 ? tinggiJudul : 32) + 10, 12, 12);
                 _kosong.Visibility = Visibility.Visible;
             }
             TampilkanTerpilih();

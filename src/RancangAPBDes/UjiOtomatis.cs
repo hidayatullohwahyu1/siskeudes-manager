@@ -114,6 +114,7 @@ public static class UjiOtomatis
             Cek(AuditTampilan.Jenis.Count == 1, "Satu jenis font");
             Cek(AuditTampilan.KontrasRendah.Count == 0, "Kontras warna memenuhi WCAG");
             Cek(AuditTampilan.Terpotong.Count == 0, "Tidak ada teks terpotong");
+            Cek(AuditTampilan.Bertumpuk.Count == 0, "Tidak ada teks bertumpuk");
             Cek(AuditTampilan.TanpaAksi.Count == 0, "Semua tombol & menu punya aksi");
             Cek(AuditTampilan.GalatKlik.Count == 0, "Klik semua tombol tanpa galat");
             Hasil.AppendLine(_gagal == 0 ? "SEMUA UJI LULUS" : $"{_gagal} UJI GAGAL");
@@ -146,7 +147,7 @@ public static class UjiOtomatis
         {
             try { S.TutupFile(); } catch { /* abaikan */ }
             Hasil.AppendLine(AuditTampilan.Ringkasan());
-            Cek(AuditTampilan.KontrasRendah.Count == 0 && AuditTampilan.Terpotong.Count == 0 && AuditTampilan.TanpaAksi.Count == 0 && AuditTampilan.GalatKlik.Count == 0, "Audit tampilan dengan data nyata");
+            Cek(AuditTampilan.KontrasRendah.Count == 0 && AuditTampilan.Terpotong.Count == 0 && AuditTampilan.Bertumpuk.Count == 0 && AuditTampilan.TanpaAksi.Count == 0 && AuditTampilan.GalatKlik.Count == 0, "Audit tampilan dengan data nyata");
             Hasil.AppendLine(_gagal == 0 ? "SEMUA UJI LULUS" : $"{_gagal} UJI GAGAL");
             File.WriteAllText(Path.Combine(folder, "hasil.txt"), Hasil.ToString());
         }
@@ -524,7 +525,23 @@ public static class UjiOtomatis
                     Cek(cocok > 0 && cocok < semua, $"{nama}: cari \"jalan desa\" di Referensi Kegiatan ({cocok} dari {semua})");
                     if (nama == "1366x768") Render(w, Path.Combine(folder, $"{nama}_parameter_cari.png"));
                     AuditTampilan.Periksa(w, $"{nama}/parameter cari");
+                    if (nama == "1366x768")
+                    {
+                        // Uji kontrol: pemeriksa teks bertumpuk harus mendeteksi dua teks di posisi yang sama.
+                        var gk = new Grid();
+                        gk.Children.Add(new TextBlock { Text = "Kode Rekening", Margin = new Thickness(10) });
+                        gk.Children.Add(new TextBlock { Text = "Tidak ada data yang cocok", Margin = new Thickness(14, 12, 0, 0) });
+                        var wk = new Window { Content = gk, FontFamily = (System.Windows.Media.FontFamily)Application.Current.FindResource("FontUtama"), FontSize = Huruf.Isi, Width = 400, Height = 200, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+                        wk.Show(); Tunggu();
+                        int sebelum = AuditTampilan.Bertumpuk.Count;
+                        AuditTampilan.Periksa(wk, "uji kontrol tumpuk");
+                        Cek(AuditTampilan.Bertumpuk.Count == sebelum + 1, "Pemeriksa teks bertumpuk mendeteksi kasus kontrol");
+                        AuditTampilan.Bertumpuk.RemoveRange(sebelum, AuditTampilan.Bertumpuk.Count - sebelum);
+                        wk.Close();
+                    }
                     hk.Pencarian = "zzzzqq"; Tunggu();
+                    if (nama == "1366x768") Render(w, Path.Combine(folder, $"{nama}_parameter_cari_kosong.png"));
+                    AuditTampilan.Periksa(w, $"{nama}/parameter cari tanpa hasil");
                     Cek(hk.JumlahTampil == 0, $"{nama}: cari kata yang tidak ada → 0 data");
                     hk.Pencarian = ""; Tunggu();
                     Cek(hk.JumlahTampil == semua, $"{nama}: kosongkan pencarian → semua data tampil lagi");

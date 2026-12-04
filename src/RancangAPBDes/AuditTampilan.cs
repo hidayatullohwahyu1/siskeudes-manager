@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,6 +19,7 @@ public static class AuditTampilan
     public static readonly SortedDictionary<string, int> Jenis = new();
     public static readonly List<string> KontrasRendah = new();
     public static readonly List<string> Terpotong = new();
+    public static readonly List<string> Bertumpuk = new();
     public static readonly List<string> TanpaAksi = new();
     public static readonly List<string> GalatKlik = new();
     static readonly HashSet<string> _sudah = new();
@@ -60,6 +61,8 @@ public static class AuditTampilan
                     Catat(Terpotong, $"{halaman}: \"{cuplik}\" dipangkas (…)");
             }
         }
+
+        PeriksaTumpuk(w, halaman);
 
         // Isian yang isinya lebih panjang dari kotaknya
         foreach (var t in UiBantu.Turunan<TextBox>(w))
@@ -129,6 +132,56 @@ public static class AuditTampilan
             System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
+    /// <summary>
+    /// Teks yang saling menimpa: kotak dua TextBlock yang terlihat beririsan cukup besar. Teks yang sebagian
+    /// tersembunyi di dalam area gulir (baris yang tergulir) dilewati.
+    /// </summary>
+    static void PeriksaTumpuk(Window w, string halaman)
+    {
+        var kotak = new List<(Rect r, string teks)>();
+        foreach (var tb in UiBantu.Turunan<TextBlock>(w))
+        {
+            if (!tb.IsVisible || tb.ActualWidth < 2 || tb.ActualHeight < 2 || string.IsNullOrWhiteSpace(tb.Text) || Redup(tb)) continue;
+            if (UiBantu.Leluhur<ToolTip>(tb) != null || UiBantu.Leluhur<Popup>(tb) != null) continue;
+            Rect r;
+            try { r = tb.TransformToAncestor(w).TransformBounds(new Rect(0, 0, tb.ActualWidth, tb.ActualHeight)); }
+            catch (InvalidOperationException) { continue; }
+            // Lebar teks sebenarnya (TextBlock bisa lebih lebar dari isinya).
+            var uji = new TextBlock { Text = tb.Text, FontFamily = tb.FontFamily, FontSize = tb.FontSize, FontWeight = tb.FontWeight, TextWrapping = tb.TextWrapping };
+            uji.Measure(new Size(tb.TextWrapping == TextWrapping.NoWrap ? double.PositiveInfinity : tb.ActualWidth, double.PositiveInfinity));
+            double lebarIsi = Math.Min(r.Width, uji.DesiredSize.Width), tinggiIsi = Math.Min(r.Height, uji.DesiredSize.Height);
+            if (tb.TextAlignment == TextAlignment.Right) r = new Rect(r.Right - lebarIsi, r.Y, lebarIsi, tinggiIsi);
+            else if (tb.TextAlignment == TextAlignment.Center) r = new Rect(r.X + (r.Width - lebarIsi) / 2, r.Y, lebarIsi, tinggiIsi);
+            else r = new Rect(r.X, r.Y, lebarIsi, tinggiIsi);
+            if (TersembunyiSebagian(tb, w, r)) continue;
+            kotak.Add((r, tb.Text.Length > 40 ? tb.Text[..40] + "…" : tb.Text));
+        }
+        kotak.Sort((a, b) => a.r.Y.CompareTo(b.r.Y));
+        for (int i = 0; i < kotak.Count; i++)
+            for (int j = i + 1; j < kotak.Count && kotak[j].r.Y < kotak[i].r.Bottom; j++)
+            {
+                var irisan = Rect.Intersect(kotak[i].r, kotak[j].r);
+                if (irisan.IsEmpty || irisan.Width < 3 || irisan.Height < 3) continue;
+                var kecil = Math.Min(kotak[i].r.Width * kotak[i].r.Height, kotak[j].r.Width * kotak[j].r.Height);
+                if (irisan.Width * irisan.Height > kecil * 0.2)
+                    Catat(Bertumpuk, $"{halaman}: \"{kotak[i].teks}\" menimpa \"{kotak[j].teks}\"");
+            }
+    }
+
+    static bool TersembunyiSebagian(DependencyObject d, Window w, Rect r)
+    {
+        for (var p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p))
+        {
+            if (p is not (ScrollContentPresenter or ScrollViewer) || p is not FrameworkElement fe) continue;
+            Rect v;
+            try { v = fe.TransformToAncestor(w).TransformBounds(new Rect(0, 0, fe.ActualWidth, fe.ActualHeight)); }
+            catch (InvalidOperationException) { return true; }
+            var x = Rect.Intersect(v, r);
+            if (x.IsEmpty || x.Width * x.Height < r.Width * r.Height * 0.95) return true;
+        }
+        return false;
+    }
+
     public static string Ringkasan()
     {
         var sb = new StringBuilder();
@@ -143,6 +196,7 @@ public static class AuditTampilan
         }
         Daftar("Kontras di bawah standar WCAG AAA (7:1, teks besar 4,5:1)", KontrasRendah);
         Daftar("Teks/isian terpotong", Terpotong);
+        Daftar("Teks bertumpuk/menimpa teks lain", Bertumpuk);
         Daftar("Tombol/menu tanpa aksi", TanpaAksi);
         Daftar("Galat saat tombol diklik", GalatKlik);
         return sb.ToString();
