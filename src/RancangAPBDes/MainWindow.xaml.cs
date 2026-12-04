@@ -525,6 +525,48 @@ public partial class MainWindow : Window
                    (pilihan.Count > 1 ? "\n\nGunakan Simulasi › Bandingkan Skenario atau Laporan › Perubahan APBDes untuk melihat Semula – Menjadi." : ""));
     }
 
+    /// <summary>Perbarui skenario aktif dari Excel hasil ekspor yang sudah diedit (bisa dibatalkan dengan Ctrl+Z).</summary>
+    void PerbaruiExcel_Click(object sender, RoutedEventArgs e)
+    {
+        var a = S.SkenarioAktif;
+        if (a == null || S.Data == null) return;
+        AkhiriIsian();
+        if (!S.BisaUbah) { Pesan.Peringatan($"Skenario \"{a.Nama}\" sudah diposting (terkunci). Batalkan posting dulu, atau pilih skenario lain."); return; }
+        var dlg = new OpenFileDialog
+        {
+            Filter = "File Excel (*.xlsx)|*.xlsx",
+            Multiselect = true,
+            Title = $"Pilih Excel hasil ekspor yang sudah diedit — akan memperbarui skenario \"{a.Nama}\"",
+            InitialDirectory = Folder.DokumenDefault
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        ImporSiskeudes.Hasil h;
+        PerbaruiDariExcel.Hasil hasil;
+        try
+        {
+            Mouse.OverrideCursor = Cursors.Wait;
+            h = ImporSiskeudes.Baca(dlg.FileNames);
+            hasil = PerbaruiDariExcel.Gabung(S.Data, h, S.Desa.NamaDesa);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Perbarui dari Excel");
+            Pesan.Galat("File tidak dapat dibaca sebagai APBDes. Pastikan file hasil ekspor aplikasi (.xlsx) dan sudah disimpan di Excel.", ex);
+            return;
+        }
+        finally { Mouse.OverrideCursor = null; }
+
+        var ringkas = PerbaruiDariExcel.Ringkasan(S.Data, hasil, h, S.Referensi);
+        if (!Pesan.Tanya($"Perbarui skenario \"{a.Nama}\" ({a.Tahun}) dari Excel?\n\n{ringkas}\n" +
+                         "Lokasi, pola/PKTD paket, catatan, Anggaran Kas, dan Perdes tetap seperti di aplikasi.\nPerubahan bisa dikembalikan dengan Batalkan (Ctrl+Z).")) return;
+        foreach (var (k, n) in h.RekeningBaru) if (!S.Referensi.Rekening.Any(r => r.Kode == k)) S.Referensi.Rekening.Add(new RefRekening { Kode = k, Nama = n });
+        foreach (var (k, n) in h.KegiatanBaru) if (!S.Referensi.Kegiatan.Any(r => r.Kode == k)) S.Referensi.Kegiatan.Add(new RefKegiatan { Kode = k, Nama = n });
+        S.PerbaruiDaftarReferensi();
+        S.GantiIsiSkenario(hasil.Data);
+        Buka("beranda");
+        Pesan.Info($"Skenario \"{a.Nama}\" sudah diperbarui dari Excel. Tekan Batalkan (Ctrl+Z) bila ingin mengembalikan.");
+    }
+
     void FolderData_Click(object sender, RoutedEventArgs e) => UiBantu.BukaFolder(Path.GetDirectoryName(S.FilePath ?? Folder.DokumenDefault)!);
     void FolderCadangan_Click(object sender, RoutedEventArgs e) => UiBantu.BukaFolder(Folder.Cadangan);
     void Keluar_Click(object sender, RoutedEventArgs e) => Close();

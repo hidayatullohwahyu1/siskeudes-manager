@@ -162,6 +162,63 @@ public static class UjiOtomatis
         return _gagal;
     }
 
+    /// <summary>Ekspor APP APBDes → diedit di Excel (volume, baris baru, pendapatan, hapus lembar) → Perbarui skenario aktif.</summary>
+    static void UjiPerbaruiDariExcel(string fileEkspor, string folder, DataSkenario d, AppState S)
+    {
+        var f = Path.Combine(folder, "app_apbdes_diedit.xlsx");
+        File.Copy(fileEkspor, f, overwrite: true);
+        decimal tambahBelanja, tambahPdpt;
+        string kegHapus, kegUbah;
+        using (var wb = new ClosedXML.Excel.XLWorkbook(f))
+        {
+            // 1) Ubah volume MENJADI satu baris rincian di lembar RAB pertama, dan tambah satu baris rincian baru di bawahnya.
+            var ws = wb.Worksheet(4);
+            kegUbah = ws.Name.Split(' ')[0];
+            var r = ws.RowsUsed().First(x => x.RowNumber() > 10 && x.Cell(1).IsEmpty() && !x.Cell(8).IsEmpty() && x.Cell(8).DataType == ClosedXML.Excel.XLDataType.Number);
+            var vol = (decimal)r.Cell(8).GetDouble();
+            var harga = (decimal)r.Cell(10).GetDouble();
+            r.Cell(8).Value = (double)(vol + 2);
+            var baru = r.InsertRowsBelow(1).First();
+            baru.Cell(2).Value = "99. Rincian baru dari Excel";
+            baru.Cell(3).Value = r.Cell(3).GetString();
+            baru.Cell(8).Value = 3; baru.Cell(9).Value = "unit"; baru.Cell(10).Value = 250_000;
+            tambahBelanja = 2 * harga + 750_000;
+            // 2) Hapus lembar RAB kegiatan terakhir (kegiatan dihapus).
+            var terakhir = wb.Worksheets.Where(w => char.IsDigit(w.Name[0])).Last();
+            kegHapus = terakhir.Name.Split(' ')[0];
+            tambahBelanja -= d.Kegiatan.First(k => k.Kode == kegHapus).Total;
+            terakhir.Delete();
+            // 3) Naikkan harga satuan MENJADI satu rincian pendapatan sebesar 10 juta.
+            var wp = wb.Worksheet("Pendapatan & Pembiayaan");
+            var rp = wp.RowsUsed().First(x => x.RowNumber() > 5 && x.Cell(1).IsEmpty() && x.Cell(10).DataType == ClosedXML.Excel.XLDataType.Number);
+            var vp = (decimal)rp.Cell(8).GetDouble();
+            rp.Cell(10).Value = rp.Cell(10).GetDouble() + 10_000_000;
+            tambahPdpt = vp * 10_000_000;
+            wb.Save();
+        }
+        // Tandai isian yang tidak ada di Excel agar terbukti dipertahankan.
+        var dUji = AppState.SalinDalam(d);
+        var kU = dUji.Kegiatan.First(k => k.Kode == kegUbah);
+        kU.Lokasi = "Lokasi uji"; kU.Paket[0].Pktd = "PKTD"; kU.Catatan = "catatan uji";
+        var h = ImporSiskeudes.Baca(new[] { f });
+        var hasil = PerbaruiDariExcel.Gabung(dUji, h, "Desa");
+        var b = hasil.Data;
+        decimal Bel(DataSkenario x) => x.Kegiatan.Sum(k => k.Total);
+        decimal Pdpt(DataSkenario x) => x.Pendapatan.Sum(r => r.Jumlah);
+        Cek(Bel(b) == Bel(dUji) + tambahBelanja, $"Perbarui dari Excel: belanja berubah sesuai edit ({Bel(dUji):#,0} → {Bel(b):#,0})");
+        Cek(Pdpt(b) == Pdpt(dUji) + tambahPdpt && hasil.PendapatanDiperbarui, $"Perbarui dari Excel: pendapatan bertambah {tambahPdpt:#,0}");
+        Cek(b.Kegiatan.All(k => k.Kode != kegHapus) && hasil.KegiatanDihapus.Count == 1, $"Perbarui dari Excel: kegiatan {kegHapus} yang lembarnya dihapus ikut dihapus");
+        var kb = b.Kegiatan.First(k => k.Kode == kegUbah);
+        Cek(kb.Lokasi == "Lokasi uji" && kb.Paket[0].Pktd == "PKTD" && kb.Catatan == "catatan uji" && kb.Id == kU.Id,
+            "Perbarui dari Excel: lokasi, PKTD, catatan, dan identitas kegiatan dipertahankan");
+        Cek(kb.Paket.SelectMany(p => p.Rincian).Any(r => r.Uraian == "Rincian baru dari Excel" && r.Satuan == "unit" && r.Jumlah == 750_000),
+            "Perbarui dari Excel: baris rincian baru terbaca (3 unit × 250.000)");
+        Cek(PerbaruiDariExcel.Ringkasan(dUji, hasil, h, S.Referensi).Contains("dihapus"), "Perbarui dari Excel: ringkasan perubahan tersedia");
+        // Tanpa edit: data tidak berubah.
+        var tetap = PerbaruiDariExcel.Gabung(d, ImporSiskeudes.Baca(new[] { fileEkspor }), "Desa").Data;
+        Cek(Bel(tetap) == Bel(d) && Pdpt(tetap) == Pdpt(d) && tetap.Kegiatan.Count == d.Kegiatan.Count, "Perbarui dari Excel tanpa edit: data tetap sama");
+    }
+
     /// <summary>Ekspor format Siskeudes lalu impor kembali: angka harus sama persis.</summary>
     static void UjiEksporBolakBalik(string folder, AppState S)
     {
@@ -224,6 +281,7 @@ public static class UjiOtomatis
             Cek(h3.Versi.ContainsKey("Semula") && h3.Versi.ContainsKey("Menjadi") && Total(h3.Versi["Menjadi"]) == Total(d) && Total(h3.Versi["Semula"]) == Total(dSem ?? d),
                 $"APP APBDes ({nama}) → impor: total Semula & Menjadi sama (pendapatan, belanja, pembiayaan)");
             Cek(h3.Selisih.Count == 0, $"APP APBDes ({nama}) → impor: tidak ada selisih" + (h3.Selisih.Count > 0 ? " — " + h3.Selisih[0] : ""));
+            if (nama == "murni") UjiPerbaruiDariExcel(f3, folder, d, S);
             var satAsli = d.Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).Select(r => r.Satuan).Where(s => s != "").ToHashSet();
             var satImpor = h3.Versi["Menjadi"].Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).Select(r => r.Satuan).Where(s => s != "").ToHashSet();
             Cek(satAsli.SetEquals(satImpor), $"APP APBDes ({nama}) → impor: satuan dari kolom terpisah terbaca ({satImpor.Count} jenis)");

@@ -31,6 +31,7 @@
                     <MenuItem Header="Simpan Salinan Sebagai… (mis. ke flashdisk)" Click="SimpanSalinan_Click"/>
                     <Separator/>
                     <MenuItem Header="Impor APBDes dari Excel (Siskeudes / APP APBDes)…" Click="Impor_Click"/>
+                    <MenuItem Header="Perbarui Skenario Aktif dari Excel (hasil edit ekspor)…" Click="PerbaruiExcel_Click"/>
                     <Separator/>
                     <MenuItem Header="Buka Folder File Data" Click="FolderData_Click"/>
                     <MenuItem Header="Buka Folder Cadangan Otomatis" Click="FolderCadangan_Click"/>
@@ -57,6 +58,7 @@
                     <MenuItem Header="Penganggaran">
                         <MenuItem Header="Isian Data Anggaran" Click="Isian_Click" InputGestureText="F3"/>
                         <MenuItem Header="Impor dari Excel (Siskeudes / APP APBDes)…" Click="Impor_Click"/>
+                        <MenuItem Header="Perbarui Skenario Aktif dari Excel…" Click="PerbaruiExcel_Click"/>
                         <MenuItem Header="Anggaran Kas Desa" Click="Kas_Click"/>
                         <MenuItem Header="Peraturan APBDes" Click="Perdes_Click"/>
                         <MenuItem x:Name="MenuPosting" Header="Posting APBDes (kunci skenario)…" Click="Posting_Click"/>

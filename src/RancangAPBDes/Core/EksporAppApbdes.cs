@@ -427,9 +427,9 @@ public static class EksporAppApbdes
         ws.Column(4).Style.Alignment.WrapText = true;
         // Warna status.
         var st = ws.Range(10, 14, tot - 1, 14);
-        st.AddConditionalFormat().WhenContains("OVER BUDGET").Font.SetFontColor(Merah).Font.SetBold();
-        st.AddConditionalFormat().WhenContains("SELESAI 100%").Font.SetFontColor(HijauTua).Font.SetBold();
-        st.AddConditionalFormat().WhenContains("BELUM MULAI").Font.SetFontColor(XLColor.FromHtml("#6B6B6B"));
+        st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"OVER\",N10))").Font.SetFontColor(Merah).Font.SetBold();
+        st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"SELESAI\",N10))").Font.SetFontColor(HijauTua).Font.SetBold();
+        st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"BELUM\",N10))").Font.SetFontColor(XLColor.FromHtml("#6B6B6B"));
         if (tot > 10)
             ws.Range(10, 12, tot - 1, 12).AddConditionalFormat().DataBar(Hijau).LowestValue().HighestValue();
 

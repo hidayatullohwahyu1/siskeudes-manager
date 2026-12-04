@@ -711,6 +711,16 @@ public sealed class AppState : Bindable
         Terapkan(berikut);
     }
 
+    /// <summary>Mengganti isi skenario aktif sekaligus (mis. hasil impor pembaruan); bisa dikembalikan dengan Batalkan.</summary>
+    public void GantiIsiSkenario(DataSkenario baru)
+    {
+        if (!BisaUbah) return;
+        SimpanSegera();
+        _undo.Add(_lastData);
+        _redo.Clear();
+        Terapkan(Serialize(baru));
+    }
+
     void Terapkan(string json)
     {
         if (_db == null || _aktif == null) return;

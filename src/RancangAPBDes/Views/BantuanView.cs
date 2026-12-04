@@ -79,6 +79,12 @@ public class BantuanView : UserControl
             "Pilih membawa nilai (volume & harga) atau hanya kode dan uraian (volume 0, harga satuan tetap sebagai acuan).",
             "Anggaran Kas, nomor Perdes, dan catatan tidak dibawa. Skenario sumber tidak berubah. Kegiatan baru ditambah di Isian Data Anggaran.");
 
+        Bagian("Edit di Excel lalu perbarui aplikasi",
+            "Ekspor Excel APP APBDes, edit di Excel (volume, satuan, harga satuan, sumber dana, uraian, tambah/hapus baris rincian, pendapatan & pembiayaan), lalu SIMPAN file di Excel.",
+            "Di aplikasi pilih skenario yang sama, lalu File › Perbarui Skenario Aktif dari Excel. Aplikasi menampilkan ringkasan perubahan (pendapatan, belanja, kegiatan berubah/baru/dihapus) sebelum diterapkan.",
+            "Edit kolom MENJADI (bila hanya kolom SEMULA yang diubah pada APBDes murni, aplikasi memakai kolom SEMULA). Jumlah selalu dihitung Volume × Harga Satuan.",
+            "Lokasi, pola/PKTD paket, catatan, Anggaran Kas, dan Perdes tetap dari aplikasi. Lembar kegiatan yang dihapus di Excel ikut menghapus kegiatannya. Semua perubahan bisa dikembalikan dengan Batalkan (Ctrl+Z).");
+
         Bagian("Ekspor Excel APP APBDes",
             "Laporan › Ekspor Excel APP APBDes: membuat buku kerja berisi BERANDA (dashboard & menu navigasi), Ringkasan APBDes, Tracking Triwulan (TW I–IV), satu lembar RAB per kegiatan, serta Pendapatan & Pembiayaan.",
             "Pilih skenario SEMULA untuk format perubahan; tanpa pembanding, kolom SEMULA sama dengan MENJADI sehingga file siap dipakai saat perubahan APBDes.",
