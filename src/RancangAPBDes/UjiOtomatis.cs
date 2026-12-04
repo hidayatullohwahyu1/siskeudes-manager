@@ -300,6 +300,16 @@ public static class UjiOtomatis
                 $"Penggunaan {bsd.Kode}: pagu {pg.Pagu:#,0}, dipakai {pg.Dipakai:#,0} di {pg.PerKegiatan.Count} kegiatan/pos = Beranda");
         }
         Cek(Laporan.Buat(Laporan.PerSumberDana, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 4, "Laporan: " + Laporan.PerSumberDana);
+        // Pemakaian kode rekening: 4 tingkat tepat, induk mencakup turunannya.
+        var rekUji = d.Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).First().KodeRekening;
+        var pakaiRek = PenggunaanSumberDana.PemakaianRekening(d, rekUji);
+        var harapRek = Kalkulasi.RincianBelanja(d).Where(x => x.R.KodeRekening == rekUji).ToList();
+        Cek(pakaiRek.Count == harapRek.Count && pakaiRek.Sum(x => x.Jumlah) == harapRek.Sum(x => x.R.Jumlah) && pakaiRek.All(x => x.KodeKegiatan != ""),
+            $"Rekening {rekUji} dipakai di {pakaiRek.Select(x => x.KodeKegiatan).Distinct().Count()} kegiatan, {pakaiRek.Count} rincian");
+        var induk5 = PenggunaanSumberDana.PemakaianRekening(d, "5");
+        Cek(induk5.Sum(x => x.Jumlah) == d.Kegiatan.Sum(k => k.Total), "Rekening induk 5 mencakup seluruh belanja");
+        Cek(PenggunaanSumberDana.PemakaianRekening(d, "4").Sum(x => x.Jumlah) == d.Pendapatan.Sum(r => r.Jumlah), "Rekening induk 4 mencakup seluruh pendapatan");
+
         // Hapus kegiatan: konfirmasi menyebut isi yang ikut terhapus dan sumber dana yang kembali beserta sisa barunya.
         var kh = d.Kegiatan.Where(k => k.Total > 0).OrderByDescending(k => k.Total).First();
         var sdh = kh.PerSumberDana().First();
@@ -961,6 +971,15 @@ public static class UjiOtomatis
             kp.Width = 720; kp.Height = 420; Tunggu();
             AuditTampilan.Periksa(kp, "kegiatan per pelaksana (kecil)");
             kp.Close();
+            var rekPakai = S.Data.Kegiatan.SelectMany(k => k.Paket).SelectMany(p => p.Rincian).Select(r => r.KodeRekening).FirstOrDefault() ?? "5";
+            var rd = new RekeningDipakaiWindow(rekPakai) { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+            rd.Show(); Tunggu();
+            Render(rd, Path.Combine(folder, "rekening_dipakai.png"));
+            AuditTampilan.Periksa(rd, "rekening dipakai");
+            Cek(rd.JumlahRincian > 0, $"Jendela Rekening Dipakai {rekPakai}: {rd.JumlahKegiatan} kegiatan, {rd.JumlahRincian} rincian");
+            rd.Width = 720; rd.Height = 420; Tunggu();
+            AuditTampilan.Periksa(rd, "rekening dipakai (kecil)");
+            rd.Close();
             var rb = new DialogRekeningBaru("5", "RAB", "5.2.98.01") { Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
             rb.Show(); Tunggu();
             Render(rb, Path.Combine(folder, "rekening_baru.png"));

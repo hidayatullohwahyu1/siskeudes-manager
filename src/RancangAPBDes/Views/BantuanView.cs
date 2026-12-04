@@ -214,6 +214,7 @@ public class BantuanView : UserControl
         Sub(sp, "Tombol di halaman Parameter");
         Tabel(sp,
             ("Cari (Ctrl+F)", "Ketik kode atau kata, mis. 5.2.1 atau jalan desa. Esc untuk mengosongkan."),
+            ("Dipakai di › (Rekening)", "Klik dua kali kode rekening (atau tombol Dipakai di ›) untuk melihat kegiatan dan rincian yang memakainya di skenario aktif. Kode induk, mis. 5.2.1, mencakup semua turunannya."),
             ("Impor…", "Menambah/memperbarui kode dari Excel berisi kolom Kode dan Nama."),
             ("Cetak…", "Mencetak atau menyimpan PDF daftar kode."),
             ("Ekspor…", "Menyimpan seluruh daftar kode ke Excel."),

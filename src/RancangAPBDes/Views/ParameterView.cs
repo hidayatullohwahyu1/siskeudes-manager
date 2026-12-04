@@ -46,6 +46,9 @@ public class ParameterView : UserControl
     }
 
     public void BukaTab(int i) => _nav.SelectedIndex = i;
+
+    /// <summary>Membuka jendela "Rekening Dipakai di Kegiatan" (diisi oleh jendela utama).</summary>
+    public static Action<string>? BukaRekeningDipakai { get; set; }
     internal HalamanData Halaman(int i) => _halaman[i];
 
     void Tambah(string judul, HalamanData h, string? laporan)
@@ -126,6 +129,10 @@ public class ParameterView : UserControl
         h.Kolom.Add(new Kolom { Judul = "Nama Rekening", Path = "Nama", DuaBaris = true, MinLebar = 260 });
         h.Isian.Add(new Isian { Label = "Kode Rekening", Path = "Kode", Wajib = true, Petunjuk = "Contoh: 5.2.1.01" });
         h.Isian.Add(new Isian { Label = "Nama Rekening", Path = "Nama", Wajib = true, Penuh = true, Jenis = JenisIsian.TeksPanjang });
+        h.TambahTombol("Dipakai di ›", () =>
+        {
+            if (h.Terpilih is RefRekening r) BukaRekeningDipakai?.Invoke(r.Kode);
+        }, butuhUbah: false, butuhPilih: true, tip: "Lihat kegiatan dan rincian yang memakai kode rekening ini (klik dua kali baris juga bisa)");
         h.TambahTombol("Impor…", () => Impor(true), butuhUbah: false, tip: "Impor dari Excel: tambah/perbarui kode rekening dari file berisi kolom Kode dan Nama");
         h.TambahTombol("Lengkapi", Lengkapi, butuhUbah: false, tip: "Tambahkan kode bawaan aplikasi yang belum ada (kode yang sudah ada tidak diubah)");
         return h;

@@ -25,6 +25,14 @@ public partial class MainWindow : Window
         TerapkanZoom(S.Pengaturan.Zoom);
         IsianAnggaranView.BukaLaporan = j => BukaPratinjau(j);
         DataDesaView.BukaKegiatanPelaksana = n => BukaKegiatanPelaksana(n);
+        ParameterView.BukaRekeningDipakai = k =>
+        {
+            if (S.Data == null || AppState.ModeUji) return;
+            var w = new RekeningDipakaiWindow(k) { Owner = this };
+            w.BukaKegiatan = kode => ((IsianAnggaranView)Buka("isian")).BukaKegiatanCari(kode);
+            w.BukaBagian = b => RingkasanView.Perintah?.Invoke(b);
+            w.ShowDialog();
+        };
         RingkasanView.Perintah = p =>
         {
             switch (p)

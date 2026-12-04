@@ -15,6 +15,7 @@ public class BarisPenggunaanSd
     public string Satuan { get; init; } = "";
     public decimal HargaSatuan { get; init; }
     public decimal Jumlah { get; init; }
+    public string SumberDana { get; init; } = "";
     public string VolumeSatuan => $"{Volume.ToString("#,##0.##", Budaya.Id)} {Satuan}".Trim();
     public string Tempat => KodeKegiatan != "" ? $"{KodeKegiatan} {NamaKegiatan}" : Kelompok;
 }
@@ -89,8 +90,26 @@ public static class PenggunaanSumberDana
         Kelompok = kelompok,
         KodeKegiatan = k?.Kode ?? "", NamaKegiatan = k?.Nama ?? "", Paket = p?.Nama ?? "",
         KodeRekening = r.KodeRekening, NamaRekening = Lookup.NamaRekening(r.KodeRekening),
-        Uraian = r.Uraian, Volume = r.Volume, Satuan = r.Satuan, HargaSatuan = r.HargaSatuan, Jumlah = r.Jumlah
+        Uraian = r.Uraian, Volume = r.Volume, Satuan = r.Satuan, HargaSatuan = r.HargaSatuan, Jumlah = r.Jumlah,
+        SumberDana = !string.IsNullOrWhiteSpace(r.SumberDana) ? r.SumberDana : p?.SumberDana ?? ""
     };
+
+    /// <summary>
+    /// Pemakaian sebuah kode rekening (beserta turunannya, mis. 5.2.1 mencakup 5.2.1.01, 5.2.1.06, …) di skenario:
+    /// rincian belanja per kegiatan/paket, serta rincian pendapatan dan pembiayaan.
+    /// </summary>
+    public static List<BarisPenggunaanSd> PemakaianRekening(DataSkenario d, string kode)
+    {
+        kode = Batas.Kode(kode);
+        var hasil = new List<BarisPenggunaanSd>();
+        foreach (var r in d.Pendapatan.Where(r => Batas.Cocok(r.KodeRekening, kode))) hasil.Add(Baris("Pendapatan", null, null, r));
+        foreach (var (k, p, r, _) in Kalkulasi.RincianBelanja(d).Where(x => Batas.Cocok(x.R.KodeRekening, kode))
+                     .OrderBy(x => x.K.Kode, KodeComparer.Instance).ThenBy(x => x.R.KodeRekening, KodeComparer.Instance))
+            hasil.Add(Baris("Belanja", k, p, r));
+        foreach (var r in d.PenerimaanPembiayaan.Where(r => Batas.Cocok(r.KodeRekening, kode))) hasil.Add(Baris("Penerimaan Pembiayaan", null, null, r));
+        foreach (var r in d.PengeluaranPembiayaan.Where(r => Batas.Cocok(r.KodeRekening, kode))) hasil.Add(Baris("Pengeluaran Pembiayaan", null, null, r));
+        return hasil;
+    }
 
     /// <summary>Semua kode sumber dana yang dipakai di skenario (urut seperti referensi).</summary>
     public static List<string> DaftarKode(DataSkenario d, Referensi refr)
