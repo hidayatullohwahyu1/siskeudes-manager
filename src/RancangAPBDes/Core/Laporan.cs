@@ -645,6 +645,9 @@ public static class Laporan
             info.Inlines.Add(new Run($"Lokasi: {keg.Lokasi} · Waktu: {keg.Waktu} · Pelaksana: {keg.Pelaksana}"));
             info.Inlines.Add(new LineBreak());
             info.Inlines.Add(new Run($"Keluaran: {keg.Keluaran} ({N(keg.VolumeKeluaran)} {keg.SatuanKeluaran})"));
+            info.Inlines.Add(new LineBreak());
+            info.Inlines.Add(new Run("Sumber Dana: ") { FontWeight = FontWeights.SemiBold });
+            info.Inlines.Add(new Run(keg.KomposisiSumberDana));
             doc.Blocks.Add(info);
 
             var t = new Tabel(new double[] { 1.5, 4.2, 1, 1.4, 1.9, 2.1, 0.9 },

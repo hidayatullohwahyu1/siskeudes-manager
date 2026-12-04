@@ -255,10 +255,11 @@ public class IsianAnggaranView : UserControl
             }
         };
         hKeg.Kolom.Add(new Kolom("Kd Kegiatan", "Kode", 90));
-        hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 220, Bintang = 2 });
-        hKeg.Kolom.Add(new Kolom { Judul = "Nama Pelaksana", Path = "Pelaksana", MinLebar = 130 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 200, Bintang = 2 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Nama Pelaksana", Path = "Pelaksana", MinLebar = 110 });
         hKeg.Kolom.Add(new Kolom("Waktu", "Waktu", 85));
-        hKeg.Kolom.Add(new Kolom { Judul = "Pagu (Rp)", Path = "Total", Lebar = 130, Angka = true, Tebal = true, Format = "#,##0" });
+        hKeg.Kolom.Add(new Kolom { Judul = "Sumber Dana", Path = "KodeSumberDana", MinLebar = 85 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Pagu (Rp)", Path = "Total", Lebar = 120, Angka = true, Tebal = true, Format = "#,##0" });
         hKeg.Isian.AddRange(new[]
         {
             new Isian
@@ -275,6 +276,7 @@ public class IsianAnggaranView : UserControl
             new Isian { Label = "Waktu", Path = "Waktu" },
             new Isian { Label = "Nama Pelaksana", Path = "Pelaksana", Jenis = JenisIsian.PilihanBebas, Pilihan = () => S.DaftarPelaksana, Petunjuk = "Pelaksana Kegiatan Anggaran (PKA)" },
             new Isian { Label = "Pagu Kegiatan", Path = "Total", Jenis = JenisIsian.Info, Format = "Rp #,##0" },
+            new Isian { Label = "Sumber Dana", Path = "KomposisiSumberDana", Jenis = JenisIsian.Info, Penuh = true, Petunjuk = "Dihitung otomatis dari RAB Rinci (rincian tanpa sumber dana memakai sumber dana paketnya)" },
             new Isian { Label = "Keluaran", Path = "Keluaran", Penuh = true },
             new Isian { Label = "Volume Keluaran", Path = "VolumeKeluaran", Jenis = JenisIsian.Angka },
             new Isian { Label = "Satuan Keluaran", Path = "SatuanKeluaran", Jenis = JenisIsian.PilihanBebas, Pilihan = () => S.DaftarSatuan },
@@ -403,9 +405,10 @@ public class IsianAnggaranView : UserControl
             KeteranganSaatCari = "hasil pencarian di semua bidang"
         };
         hKeg.Kolom.Add(new Kolom("Kd Kegiatan", "Kode", 90));
-        hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 220, Bintang = 2 });
-        hKeg.Kolom.Add(new Kolom { Judul = "Nama Pelaksana", Path = "Pelaksana", MinLebar = 130 });
-        hKeg.Kolom.Add(new Kolom { Judul = "Pagu (Rp)", Path = "Total", Lebar = 130, Angka = true, Tebal = true, Format = "#,##0" });
+        hKeg.Kolom.Add(new Kolom { Judul = "Nama Kegiatan", Path = "Nama", MinLebar = 200, Bintang = 2 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Nama Pelaksana", Path = "Pelaksana", MinLebar = 110 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Sumber Dana", Path = "KodeSumberDana", MinLebar = 85 });
+        hKeg.Kolom.Add(new Kolom { Judul = "Pagu (Rp)", Path = "Total", Lebar = 120, Angka = true, Tebal = true, Format = "#,##0" });
         hKeg.PilihanBerubah += o =>
         {
             var k = o as Kegiatan;

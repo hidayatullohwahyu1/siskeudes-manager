@@ -40,6 +40,7 @@ public class BantuanView : UserControl
             "    • Kegiatan: Bidang › Sub Bidang › Kegiatan › Paket Kegiatan.",
             "    • Pendapatan: RAP (pilih rekening) › RAP Rinci (uraian, volume, satuan, harga, sumber dana).",
             "    • Belanja: Kegiatan › Paket › RAB (pilih rekening) › RAB Rinci.",
+            "    • Satu kegiatan boleh memakai beberapa sumber dana (mis. ADD, PBH, PAD, DLL): buat satu paket per sumber dana, atau pilih sumber dana per baris RAB Rinci. Kolom Sumber Dana dan isian \"Sumber Dana\" di data kegiatan menampilkan komposisinya otomatis.",
             "    • Pembiayaan 1 (penerimaan, mis. SiLPA) dan Pembiayaan 2 (pengeluaran, mis. penyertaan modal).",
             "3. Beranda: lihat sisa dana per sumber dana, keseimbangan APBDes, dan peringatan.",
             "4. Data Entri › Penganggaran › Posting APBDes: kunci skenario yang sudah disepakati.",

@@ -145,6 +145,7 @@ public static class EksporAppApbdes
         Info(6, "Kegiatan", $"{k.Kode}. {info.Nama}");
         Info(7, "Waktu Pelaksanaan", info.Waktu);
         Info(8, "Output / Keluaran", info.Keluaran);
+        Info(9, "Sumber Dana", (k.Menjadi ?? k.Semula)!.KomposisiSumberDana);
 
         string[] kepala =
         {

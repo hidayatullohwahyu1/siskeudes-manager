@@ -91,6 +91,7 @@ public static class UjiOtomatis
             UjiEksporBolakBalik(folder, S);
             UjiTahunBaru(S);
             UjiPerubahan(S);
+            UjiKomposisiSumberDana();
 
             // File rusak / bukan data
             var palsu = Path.Combine(folder, "palsu.apbdes");
@@ -224,6 +225,24 @@ public static class UjiOtomatis
 
         foreach (var j in new[] { Laporan.Lampiran1a, Laporan.Lampiran1b, Laporan.Lampiran1c })
             Cek(Laporan.Buat(j, S.Desa, aktif, d, S.Hasil!).Blocks.Count >= 3, "Laporan: " + j);
+    }
+
+    /// <summary>Satu kegiatan dibiayai beberapa sumber dana (mis. Pilkades: ADD, PBH, PAD, DLL).</summary>
+    static void UjiKomposisiSumberDana()
+    {
+        var k = new Kegiatan { KodeSubBidang = "1.4", NoUrut = 10, Nama = "Dukungan Pelaksanaan dan Sosialisasi Pilkades" };
+        var p1 = new Paket { Nama = "Honor panitia", SumberDana = "ADD" };
+        p1.Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.2.05", Uraian = "Honor panitia", Volume = 10, HargaSatuan = 1_000_000 });
+        var p2 = new Paket { Nama = "Logistik", SumberDana = "PBH" };
+        p2.Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.1.05", Uraian = "Surat suara", Volume = 1, HargaSatuan = 6_000_000 });
+        p2.Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.1.06", Uraian = "Konsumsi", Volume = 1, HargaSatuan = 3_000_000, SumberDana = "PAD" });
+        var p3 = new Paket { Nama = "Sewa", SumberDana = "DLL" };
+        p3.Rincian.Add(new RincianAnggaran { KodeRekening = "5.2.4.02", Uraian = "Sewa tenda", Volume = 1, HargaSatuan = 1_000_000 });
+        k.Paket.Add(p1); k.Paket.Add(p2); k.Paket.Add(p3);
+        var sd = k.PerSumberDana();
+        Cek(sd.Count == 4 && sd[0] == ("ADD", 10_000_000m) && sd.Sum(x => x.Nilai) == k.Total && sd.Any(x => x == ("PAD", 3_000_000m)),
+            "Komposisi sumber dana: ADD 10 jt, PBH 6 jt, PAD 3 jt, DLL 1 jt = pagu kegiatan");
+        Cek(k.KodeSumberDana == "ADD, PBH, PAD, DLL" && k.KomposisiSumberDana.Contains("(50%)"), "Komposisi sumber dana: teks — " + k.KomposisiSumberDana);
     }
 
     /// <summary>Perubahan APBDes di tengah tahun: kegiatan baru karena regulasi, dihitung otomatis terhadap Semula.</summary>

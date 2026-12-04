@@ -198,10 +198,36 @@ public class Kegiatan : Model
 
     [JsonIgnore] public decimal Total => Paket.Sum(p => p.Total);
 
+    /// <summary>Komposisi sumber dana kegiatan: jumlah per sumber dana (rincian tanpa sumber dana memakai sumber dana paketnya).</summary>
+    public List<(string Kode, decimal Nilai)> PerSumberDana() =>
+        Paket.SelectMany(p => p.Rincian.Select(r => (Sd: string.IsNullOrWhiteSpace(r.SumberDana) ? p.SumberDana : r.SumberDana, r.Jumlah)))
+            .GroupBy(x => (x.Sd ?? "").Trim().ToUpperInvariant())
+            .Select(g => (g.Key, g.Sum(x => x.Jumlah)))
+            .Where(x => x.Item2 != 0)
+            .OrderByDescending(x => x.Item2).ThenBy(x => x.Key)
+            .ToList();
+
+    /// <summary>Kode sumber dana kegiatan, mis. "ADD, PBH, PAD" (terbesar lebih dulu).</summary>
+    [JsonIgnore] public string KodeSumberDana => string.Join(", ", PerSumberDana().Select(x => x.Kode == "" ? "(belum dipilih)" : x.Kode));
+
+    /// <summary>Rincian komposisi, mis. "ADD Rp 10.000.000 (50%) · PBH Rp 6.000.000 (30%) · …".</summary>
+    [JsonIgnore] public string KomposisiSumberDana
+    {
+        get
+        {
+            var d = PerSumberDana();
+            var total = d.Sum(x => x.Nilai);
+            if (d.Count == 0 || total == 0) return "Belum ada RAB";
+            return string.Join("  ·  ", d.Select(x => $"{(x.Kode == "" ? "(belum dipilih)" : x.Kode)} {Kalkulasi.Rp(x.Nilai)}" + (d.Count > 1 ? $" ({x.Nilai / total * 100:0.#}%)" : "")));
+        }
+    }
+
     public void RaiseTotals()
     {
         foreach (var p in Paket) p.RaiseTotals();
         OnPropertyChanged(nameof(Total));
+        OnPropertyChanged(nameof(KodeSumberDana));
+        OnPropertyChanged(nameof(KomposisiSumberDana));
     }
 
     public Kegiatan Salin()
