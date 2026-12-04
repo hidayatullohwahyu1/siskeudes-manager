@@ -29,7 +29,12 @@ public class ParameterView : UserControl
         };
 
         Tambah("Rekening APB Desa", Rekening(), Laporan.DaftarRekening);
-        Tambah("Sumber Dana", Sederhana("Sumber Dana", () => S.Referensi.SumberDana, () => new RefSumberDana(), "Kode", 90, "Nama Sumber Dana", o => ((RefSumberDana)o).Kode, (o, baru) => null), null);
+        var hSd = Sederhana("Sumber Dana", () => S.Referensi.SumberDana, () => new RefSumberDana(), "Kode", 90, "Nama Sumber Dana", o => ((RefSumberDana)o).Kode, (o, baru) => null);
+        hSd.TambahTombol("Dipakai di ›", () =>
+        {
+            if (hSd.Terpilih is RefSumberDana sd) BukaSumberDanaDipakai?.Invoke(sd.Kode);
+        }, butuhUbah: false, butuhPilih: true, tip: "Lihat asal dana dan kegiatan yang memakai sumber dana ini (klik dua kali baris juga bisa)");
+        Tambah("Sumber Dana", hSd, null);
         Tambah("Bidang", Sederhana("Bidang", () => S.Referensi.Bidang, () => new RefBidang(), "Kode", 80, "Nama Bidang", o => ((RefBidang)o).Kode, (o, baru) => null, urut: true), Laporan.DaftarKegiatan);
         Tambah("Sub Bidang", Sederhana("Sub Bidang", () => S.Referensi.SubBidang, () => new RefSubBidang(), "Kode", 90, "Nama Sub Bidang", o => ((RefSubBidang)o).Kode, (o, baru) => null, urut: true), Laporan.DaftarKegiatan);
         Tambah("Referensi Kegiatan", RefKegiatanHalaman(), Laporan.DaftarKegiatan);
@@ -49,6 +54,8 @@ public class ParameterView : UserControl
 
     /// <summary>Membuka jendela "Rekening Dipakai di Kegiatan" (diisi oleh jendela utama).</summary>
     public static Action<string>? BukaRekeningDipakai { get; set; }
+    /// <summary>Membuka jendela "Penggunaan Sumber Dana" untuk kode sumber dana (diisi oleh jendela utama).</summary>
+    public static Action<string>? BukaSumberDanaDipakai { get; set; }
     internal HalamanData Halaman(int i) => _halaman[i];
 
     void Tambah(string judul, HalamanData h, string? laporan)

@@ -859,6 +859,17 @@ public static class UjiOtomatis
                     hr.Pencarian = "5.2.1"; Tunggu();
                     Cek(hr.JumlahTampil > 0 && hr.JumlahTampil < S.Referensi.Rekening.Count, $"{nama}: cari kode \"5.2.1\" di Rekening ({hr.JumlahTampil})");
                     hr.Pencarian = ""; Tunggu();
+                    // Parameter › Sumber Dana: klik dua kali membuka Penggunaan Sumber Dana untuk kode baris itu.
+                    pv0.BukaTab(1); Tunggu();
+                    var hsd = pv0.Halaman(1);
+                    string? sdDibuka = null;
+                    var lamaSd = ParameterView.BukaSumberDanaDipakai;
+                    ParameterView.BukaSumberDanaDipakai = k => sdDibuka = k;
+                    hsd.AksiKlikGanda?.Invoke(); Tunggu();
+                    ParameterView.BukaSumberDanaDipakai = lamaSd;
+                    Cek(hsd.AksiKlikGanda != null && sdDibuka != null && sdDibuka == (hsd.Terpilih as RefSumberDana)?.Kode,
+                        $"{nama}: klik dua kali Sumber Dana membuka Penggunaan Sumber Dana ({sdDibuka ?? "-"})");
+                    pv0.BukaTab(0); Tunggu();
                 }
                 if (h is PerencanaanView pr)
                 {

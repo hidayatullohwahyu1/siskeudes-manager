@@ -215,6 +215,7 @@ public class BantuanView : UserControl
         Tabel(sp,
             ("Cari (Ctrl+F)", "Ketik kode atau kata, mis. 5.2.1 atau jalan desa. Esc untuk mengosongkan."),
             ("Dipakai di › (Rekening)", "Klik dua kali kode rekening (atau tombol Dipakai di ›) untuk melihat kegiatan dan rincian yang memakainya di skenario aktif. Kode induk, mis. 5.2.1, mencakup semua turunannya."),
+            ("Dipakai di › (Sumber Dana)", "Klik dua kali sumber dana, mis. PAD atau DDS (atau tombol Dipakai di ›), untuk membuka Penggunaan Sumber Dana: asal dananya, kegiatan yang memakainya, dan sisanya."),
             ("Impor…", "Menambah/memperbarui kode dari Excel berisi kolom Kode dan Nama."),
             ("Cetak…", "Mencetak atau menyimpan PDF daftar kode."),
             ("Ekspor…", "Menyimpan seluruh daftar kode ke Excel."),

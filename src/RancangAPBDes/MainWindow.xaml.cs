@@ -33,6 +33,7 @@ public partial class MainWindow : Window
             w.BukaBagian = b => RingkasanView.Perintah?.Invoke(b);
             w.ShowDialog();
         };
+        ParameterView.BukaSumberDanaDipakai = k => BukaPenggunaanSd(k);
         RingkasanView.Perintah = p =>
         {
             switch (p)
