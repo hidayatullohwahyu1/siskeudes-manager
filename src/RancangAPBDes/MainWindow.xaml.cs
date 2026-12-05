@@ -303,14 +303,8 @@ public partial class MainWindow : Window
         AkhiriIsian();
         S.SimpanSegera();
         S.Hitung();
-        var dlg = new SaveFileDialog
-        {
-            Filter = "File Excel (*.xlsx)|*.xlsx",
-            FileName = UiBantu.NamaFileAman($"APBDes {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}") + ".xlsx",
-            InitialDirectory = Folder.DokumenDefault,
-            OverwritePrompt = true
-        };
-        if (dlg.ShowDialog(this) != true) return;
+        var dlg = PilihFileEkspor($"APBDes {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}");
+        if (dlg == null) return;
         try
         {
             Mouse.OverrideCursor = Cursors.Wait;
@@ -339,6 +333,40 @@ public partial class MainWindow : Window
     void EksporAppApbdes_Click(object sender, RoutedEventArgs e) => EksporSemulaMenjadi("APP APBDES", "Excel APP APBDes",
         (path, semula, dSemula) => EksporAppApbdes.Simpan(path, S.Desa, S.SkenarioAktif!, S.Data!, semula, dSemula));
 
+    /// <summary>
+    /// Dialog simpan Excel dengan nama usulan = nama skenario aktif. Bila pengguna memilih/mengetik nama file yang
+    /// tidak memuat nama skenario aktif (mis. mengklik file lama dari skenario lain), aplikasi bertanya dulu agar
+    /// file tidak tertukar antarsimulasi.
+    /// </summary>
+    SaveFileDialog? PilihFileEkspor(string usulan)
+    {
+        var nama = UiBantu.NamaFileAman(usulan);
+        var namaSkenario = UiBantu.NamaFileAman(S.SkenarioAktif?.Nama ?? "");
+        while (true)
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "File Excel (*.xlsx)|*.xlsx",
+                FileName = nama + ".xlsx",
+                InitialDirectory = Folder.DokumenDefault,
+                OverwritePrompt = true,
+                Title = $"Simpan Excel — skenario {S.SkenarioAktif?.Tahun} {S.SkenarioAktif?.Nama}"
+            };
+            if (dlg.ShowDialog(this) != true) return null;
+            if (CocokNamaSkenario(Path.GetFileNameWithoutExtension(dlg.FileName), namaSkenario)) return dlg;
+            if (Pesan.Tanya($"Nama file \"{Path.GetFileName(dlg.FileName)}\" tidak memuat nama skenario yang sedang dikerjakan:\n\n    {S.SkenarioAktif?.Tahun} – {S.SkenarioAktif?.Nama}\n\n" +
+                            "File ini bisa tertukar dengan simulasi lain.\n\nYa = tetap simpan dengan nama itu\nTidak = kembali dan pakai nama sesuai skenario"))
+                return dlg;
+        }
+    }
+
+    /// <summary>Nama file memuat nama skenario (huruf besar/kecil dan spasi ganda diabaikan).</summary>
+    internal static bool CocokNamaSkenario(string namaFile, string namaSkenario)
+    {
+        static string N(string x) => System.Text.RegularExpressions.Regex.Replace(x ?? "", @"\s+", " ").Trim().ToUpperInvariant();
+        return N(namaSkenario) == "" || N(namaFile).Contains(N(namaSkenario));
+    }
+
     /// <summary>Pilih skenario SEMULA (opsional), pilih lokasi file, lalu jalankan ekspor.</summary>
     void EksporSemulaMenjadi(string awalanFile, string jenis, Action<string, SkenarioInfo?, DataSkenario?> ekspor)
     {
@@ -354,14 +382,8 @@ public partial class MainWindow : Window
         if (p == null) return;
         var semula = p.Nilai == "" ? null : S.SemuaSkenario.First(s => s.Id == p.Nilai);
         var dSemula = semula == null ? null : S.MuatDataSkenarioLain(semula);
-        var dlg = new SaveFileDialog
-        {
-            Filter = "File Excel (*.xlsx)|*.xlsx",
-            FileName = UiBantu.NamaFileAman($"{(semula == null ? awalanFile : "Perubahan " + awalanFile)} {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}") + ".xlsx",
-            InitialDirectory = Folder.DokumenDefault,
-            OverwritePrompt = true
-        };
-        if (dlg.ShowDialog(this) != true) return;
+        var dlg = PilihFileEkspor($"{(semula == null ? awalanFile : "Perubahan " + awalanFile)} {S.Desa.NamaDesa} {S.SkenarioAktif.Tahun} - {S.SkenarioAktif.Nama}");
+        if (dlg == null) return;
         try
         {
             Mouse.OverrideCursor = Cursors.Wait;

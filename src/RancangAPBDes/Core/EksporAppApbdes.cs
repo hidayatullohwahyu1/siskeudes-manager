@@ -113,8 +113,11 @@ public static class EksporAppApbdes
 
         int totRingkas = Ringkasan(ringkas, kegiatan, info, infoSemula, kop, awalan, desa, tgl);
         int totTracking = Tracking(tracking, kegiatan, info.Tahun, kop);
-        Beranda(beranda, kegiatan, info.Tahun, desa, ubah, totRingkas, totTracking, barisPendapatan);
+        Beranda(beranda, kegiatan, info.Tahun, ubah ? $"{infoSemula?.Nama ?? "Semula"} → {info.Nama}" : info.Nama, desa, ubah, totRingkas, totTracking, barisPendapatan);
         beranda.SetTabActive();
+        wb.Properties.Title = $"{awalan}APP APBDes {info.Tahun} - {info.Nama}";
+        wb.Properties.Subject = $"Skenario {info.Nama}" + (ubah ? $" (Semula = {infoSemula?.Nama})" : "");
+        wb.Properties.Author = "Siskeudes Manager Merden";
         RapikanTautan(wb);
 
         var tmp = path + ".tmp";
@@ -371,8 +374,8 @@ public static class EksporAppApbdes
         ws.TabColor = Teal;
         Judul(ws, 1, 14, kop, 14, Biru);
         Judul(ws, 2, 14, $"LEMBAR KENDALI PROGRES & REALISASI ANGGARAN TRIWULAN (TW I - TW IV) TAHUN ANGGARAN {tahun}", 11, XLColor.FromHtml("#333333"));
-        Tautan(ws.Range(3, 1, 3, 2), "📊 Ringkasan APBDes", LembarRingkasan, BiruMuda);
-        Tautan(ws.Range(3, 4, 3, 4), "🏠 Beranda", LembarBeranda, Biru);
+        Tautan(ws.Range(3, 1, 3, 3), "📊 Ringkasan APBDes", LembarRingkasan, BiruMuda);
+        Tautan(ws.Range(3, 4, 3, 5), "🏠 Beranda", LembarBeranda, Biru);
         ws.Cell(3, 6).Value = "Isi realisasi per triwulan dan % progres fisik pada sel berwarna kuning.";
         ws.Range(3, 6, 3, 14).Merge().Style.Font.Italic = true;
 
@@ -426,12 +429,14 @@ public static class EksporAppApbdes
         ws.Column(3).Style.Alignment.WrapText = true;
         ws.Column(4).Style.Alignment.WrapText = true;
         // Warna status.
+        if (tot > 10)
+        {
         var st = ws.Range(10, 14, tot - 1, 14);
         st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"OVER\",N10))").Font.SetFontColor(Merah).Font.SetBold();
         st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"SELESAI\",N10))").Font.SetFontColor(HijauTua).Font.SetBold();
         st.AddConditionalFormat().WhenIsTrue("ISNUMBER(SEARCH(\"BELUM\",N10))").Font.SetFontColor(XLColor.FromHtml("#6B6B6B"));
-        if (tot > 10)
             ws.Range(10, 12, tot - 1, 12).AddConditionalFormat().DataBar(Hijau).LowestValue().HighestValue();
+        }
 
         Kartu(ws, 5, 1, 3, "TOTAL PAGU PERUBAHAN", $"E{tot}", Biru, FmtKartu);
         Kartu(ws, 5, 4, 7, "TOTAL REALISASI KUMULATIF (TW I s.d. TW IV)", $"J{tot}", Hijau, FmtKartu);
@@ -447,7 +452,7 @@ public static class EksporAppApbdes
 
     // ------------------------------------------------------------------ BERANDA
 
-    static void Beranda(IXLWorksheet ws, List<BarisKegiatan> keg, int tahun, DataDesa desa, bool ubah, int totRingkas, int totTracking, int barisPendapatan)
+    static void Beranda(IXLWorksheet ws, List<BarisKegiatan> keg, int tahun, string namaSkenario, DataDesa desa, bool ubah, int totRingkas, int totTracking, int barisPendapatan)
     {
         ws.TabColor = XLColor.FromHtml("#D4AC0D");
         ws.ShowGridLines = false;
@@ -467,6 +472,11 @@ public static class EksporAppApbdes
         judul.Style.Alignment.WrapText = true; judul.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         for (int i = 1; i <= 3; i++) ws.Row(i).Height = 21.75;
 
+        ws.Cell(4, 2).Value = $"Skenario: {namaSkenario}";
+        var sk = ws.Range(4, 2, 4, 3).Merge();
+        sk.Style.Font.Italic = true; sk.Style.Font.FontColor = XLColor.FromHtml("#2F3542"); sk.Style.Alignment.WrapText = true;
+        sk.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        ws.Row(4).Height = Math.Max(ws.Row(4).Height, namaSkenario.Length > 34 ? 30 : 18);
         Pita(ws.Range(4, 5, 4, 10), "📊  RINGKASAN APBDes");
         Pita(ws.Range(4, 11, 4, 14), "📅  TRACKING TRIWULAN (TW I - TW IV)");
 
@@ -526,7 +536,8 @@ public static class EksporAppApbdes
         {
             int baris = 10 + i;
             ws.Range(b, 5, b, 10).Merge();
-            ws.Cell(b, 5).FormulaA1 = $"{rk}!B{baris}&\" \"&LEFT({rk}!C{baris},60)";
+            var namaKeg = k.Info.Nama.Length > 60 ? k.Info.Nama[..60].TrimEnd() + "…" : k.Info.Nama;
+            ws.Cell(b, 5).Value = $"{k.Kode}. {namaKeg}";
             ws.Cell(b, 5).SetHyperlink(new XLHyperlink($"{Kutip(k.Lembar)}!A1"));
             ws.Range(b, 11, b, 12).Merge();
             ws.Cell(b, 11).FormulaA1 = $"{rk}!{kolomNilai}{baris}";

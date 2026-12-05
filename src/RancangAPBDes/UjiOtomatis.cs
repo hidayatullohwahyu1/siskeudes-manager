@@ -267,6 +267,16 @@ public static class UjiOtomatis
             var tautanRusak = wb.Worksheets.SelectMany(w => w.Hyperlinks).Where(h => h.IsExternal == false)
                 .Select(h => h.InternalAddress.Split('!')[0].Trim('\'').Replace("''", "'")).Where(n => !lembar.Contains(n)).ToList();
             Cek(tautanRusak.Count == 0, $"APP APBDes ({nama}): semua tautan navigasi menuju lembar yang ada" + (tautanRusak.Count > 0 ? " — " + tautanRusak[0] : ""));
+            // Tautan mudah diklik: bukan rumus, dan tulisannya dilebarkan dengan spasi sampai memenuhi kotak.
+            var tautanSempit = wb.Worksheets.SelectMany(w => w.Hyperlinks).Select(h => h.Cell!)
+                .Where(c => c.HasFormula || c.GetString().Trim().Length == c.GetString().Length).Select(c => $"{c.Worksheet.Name}!{c.Address}").ToList();
+            Cek(tautanSempit.Count == 0, $"APP APBDes ({nama}): semua {wb.Worksheets.Sum(w => w.Hyperlinks.Count())} tautan berupa teks yang memenuhi kotaknya" + (tautanSempit.Count > 0 ? " — " + string.Join(", ", tautanSempit.Take(3)) : ""));
+            // Tautan "kegiatan terbesar" di BERANDA menuju lembar RAB kegiatan yang tertulis.
+            var tautanSalah = wb.Worksheet("BERANDA").Hyperlinks.Where(h => h.Cell!.Address.ColumnNumber == 5)
+                .Where(h => !h.InternalAddress.Contains(h.Cell!.GetString().Trim().Split(' ')[0].TrimEnd('.'))).Select(h => h.Cell!.GetString().Trim()).ToList();
+            Cek(tautanSalah.Count == 0, $"APP APBDes ({nama}): tautan kegiatan terbesar di BERANDA menuju RAB kegiatan yang sama" + (tautanSalah.Count > 0 ? " — " + tautanSalah[0] : ""));
+            Cek(wb.Worksheet("BERANDA").Cell(4, 2).GetString().Contains(aktif.Nama) && wb.Properties.Title.Contains(aktif.Nama),
+                $"APP APBDes ({nama}): nama skenario tercantum di BERANDA dan properti file");
 
             // Lembar RAB: volume & satuan di kolom terpisah, JUMLAH = rumus volume × harga, baris induk = SUM.
             var wsRab = wb.Worksheet(4);
@@ -288,6 +298,16 @@ public static class UjiOtomatis
             Cek(satAsli.SetEquals(satImpor), $"APP APBDes ({nama}) → impor: satuan dari kolom terpisah terbaca ({satImpor.Count} jenis)");
             Cek(d.Kegiatan.All(k => h3.Versi["Menjadi"].Kegiatan.Any(x => x.Kode == k.Kode && x.Total == k.Total)) &&h3.Pelaksana.Count > 0, $"APP APBDes ({nama}) → impor: kegiatan & pelaksana terbaca");
         }
+        // Skenario kosong (belum ada kegiatan) tetap bisa diekspor.
+        try
+        {
+            EksporAppApbdes.Simpan(Path.Combine(folder, "app_apbdes_kosong.xlsx"), S.Desa, aktif, new DataSkenario());
+            Cek(File.Exists(Path.Combine(folder, "app_apbdes_kosong.xlsx")), "APP APBDes: skenario kosong bisa diekspor");
+        }
+        catch (Exception ex) { Cek(false, "APP APBDes: skenario kosong bisa diekspor — " + ex.Message); }
+        Cek(MainWindow.CocokNamaSkenario("APP APBDES Merden 2027 - Simulasi  pilkades 2027", "Simulasi pilkades 2027")
+            && !MainWindow.CocokNamaSkenario("APP APBDES Merden 2027 - Rancangan APBDes 2027", "Rancangan APBDes 2027 (salinan)"),
+            "Ekspor: nama file dicek terhadap nama skenario aktif");
         Cek(S.Referensi.Kegiatan.Count >= 297 && Lookup.AdaKegiatan("2.1.01") && Lookup.AdaKegiatan("4.7.97") && Lookup.AdaKegiatan("5.3.00"),
             $"Referensi kegiatan resmi lengkap ({S.Referensi.Kegiatan.Count} kegiatan)");
 
