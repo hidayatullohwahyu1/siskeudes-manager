@@ -786,14 +786,22 @@ public static class UjiOtomatis
                     }
                     // Klik dua kali menelusuri Bidang › Kegiatan › Paket › RAB › RAB Rinci.
                     iv.Buka(2, 0); Tunggu();
+                    // Mulai dari bidang yang punya kegiatan berpaket (bidang terpilih sebelumnya bisa saja kosong).
+                    var kegAwal = S.Data!.Kegiatan.Where(k => k.Paket.Any(p => p.Rincian.Count > 0)).OrderBy(k => k.Kode, KodeComparer.Instance).FirstOrDefault();
+                    if (kegAwal != null) { iv.HalamanAktif!.PilihKunci(kegAwal.KodeSubBidang.Split('.')[0]); Tunggu(); }
                     var jejakKlik = new List<string> { iv.HalamanAktif!.JudulData };
                     for (int langkah = 0; langkah < 4 && iv.HalamanAktif?.AksiKlikGanda != null && iv.HalamanAktif.JumlahTampil > 0; langkah++)
                     {
                         iv.HalamanAktif.AksiKlikGanda(); Tunggu();
+                        for (int t = 0; t < 10 && iv.HalamanAktif!.JumlahTampil == 0; t++) Tunggu(); // halaman pertama kali dibuat
                         jejakKlik.Add(iv.HalamanAktif!.JudulData);
+                        if (kegAwal == null) continue;
+                        if (iv.HalamanAktif.JudulData == "Kegiatan") { iv.HalamanAktif.PilihKunci(kegAwal.Id.ToString()); Tunggu(); }
+                        if (iv.HalamanAktif.JudulData == "Paket Kegiatan") { iv.HalamanAktif.PilihKunci(kegAwal.Paket.First(p => p.Rincian.Count > 0).Id.ToString()); Tunggu(); }
                     }
                     var urutanKlik = new[] { "Bidang", "Kegiatan", "Paket Kegiatan", "RAB", "RAB Rinci" };
-                    Cek(jejakKlik.Count >= 4 && jejakKlik.SequenceEqual(urutanKlik.Take(jejakKlik.Count)), $"{nama}: klik dua kali menelusuri {string.Join(" › ", jejakKlik)}");
+                    Cek(jejakKlik.Count >= 4 && jejakKlik.SequenceEqual(urutanKlik.Take(jejakKlik.Count)), $"{nama}: klik dua kali menelusuri {string.Join(" › ", jejakKlik)}"
+                        + (jejakKlik.Count < 4 ? $" (berhenti: {iv.HalamanAktif?.JumlahTampil} baris, terpilih {iv.HalamanAktif?.Terpilih?.ToString() ?? "-"}, aksi {(iv.HalamanAktif?.AksiKlikGanda != null ? "ada" : "tidak ada")})" : ""));
                     // Kotak Cari di Belanja › Kegiatan: cari dengan kode dan dengan kata dari nama kegiatan.
                     iv.Buka(2, 1); Tunggu();
                     var hb = iv.HalamanAktif!;
@@ -920,6 +928,7 @@ public static class UjiOtomatis
                 if (nama == "1366x768") AuditTampilan.KlikSemua(w, kunci);
                 if (h is RingkasanView rv)
                 {
+                    Cek(rv.Dasbor.JumlahGrafik >= 11, $"{nama}: dasbor Beranda tampil ({rv.Dasbor.JumlahGrafik} kartu & grafik)");
                     rv.Gulir.ScrollToVerticalOffset(380);
                     Tunggu();
                     Render(w, Path.Combine(folder, $"{nama}_{kunci}_bawah.png"));

@@ -20,6 +20,8 @@ public partial class RingkasanView : UserControl
             if (e.OriginalSource is DependencyObject d && UiBantu.Leluhur<DataGridRow>(d) != null && TabelSd.SelectedItem is BarisSumberDana b)
                 Perintah?.Invoke("sd:" + (b.Kode == "(kosong)" ? "" : b.Kode));
         };
+        Dasbor = new Dasbor(p => { try { Perintah?.Invoke(p); } catch (Exception ex) { Log.Error(ex, "Dasbor"); } }, GulirKePeringatan);
+        WadahDasbor.Content = Dasbor;
         UiBantu.TeruskanRoda(TabelBidang);
         UiBantu.TeruskanRoda(TabelAturan);
         UiBantu.TeruskanRoda(TabelPerubahan);
@@ -37,6 +39,10 @@ public partial class RingkasanView : UserControl
             S.DataDiganti -= Segarkan;
         };
     }
+
+    /// <summary>Dasbor di bagian atas Beranda.</summary>
+    public Dasbor Dasbor { get; }
+    int _langkahSelesai, _langkahTotal;
 
     public void GulirKePemeriksaan() => TabelSd.BringIntoView();
 
@@ -100,6 +106,8 @@ public partial class RingkasanView : UserControl
             ("Cetak & input ke Siskeudes", "Laporan › Pratinjau & Cetak › Daftar Siap Input Siskeudes",
                 false, "Cetak laporan untuk rapat dan pedoman input", "cetak"),
         };
+        _langkahTotal = langkah.Length - 1; // "Cetak" tidak dihitung
+        _langkahSelesai = langkah.Take(_langkahTotal).Count(x => x.selesai);
         for (int i = 0; i < langkah.Length; i++)
         {
             var (judul, menu, selesai, status, perintah) = langkah[i];
@@ -161,7 +169,7 @@ public partial class RingkasanView : UserControl
               (info == null ? "" : $" · terakhir diubah {info.Diubah:dd MMMM yyyy HH:mm}");
 
         IsiLangkah();
-        PanelKartu.Children.Clear();
+        Dasbor.Isi(_langkahSelesai, _langkahTotal);
         if (h == null)
         {
             TabelSd.ItemsSource = null;
@@ -170,14 +178,6 @@ public partial class RingkasanView : UserControl
             DaftarPeringatan.ItemsSource = null;
             return;
         }
-
-        PanelKartu.Children.Add(Kartu("Pendapatan", h.TotalPendapatan, null));
-        PanelKartu.Children.Add(Kartu("Belanja", h.TotalBelanja, $"{h.JumlahKegiatan} kegiatan"));
-        PanelKartu.Children.Add(Kartu(h.Surplus >= 0 ? "Surplus" : "Defisit", Math.Abs(h.Surplus), "pendapatan − belanja", h.Surplus < 0 ? "Kuning" : null));
-        PanelKartu.Children.Add(Kartu("Pembiayaan Netto", h.PembiayaanNetto, "penerimaan − pengeluaran"));
-        var sisa = h.SisaAnggaran;
-        PanelKartu.Children.Add(Kartu(sisa < 0 ? "KEKURANGAN DANA" : sisa == 0 ? "Anggaran Seimbang" : "Belum Dialokasikan",
-            Math.Abs(sisa), sisa < 0 ? "belanja melebihi dana" : "sisa lebih (SiLPA berjalan)", sisa < 0 ? "Merah" : sisa == 0 ? "Hijau" : null));
 
         IsiPerubahan();
         TabelSd.ItemsSource = h.PerSumberDana;
@@ -220,16 +220,5 @@ public partial class RingkasanView : UserControl
         TxtKegTetap.Visibility = hp.Kegiatan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         TxtJudulKegBerubah.Text = hp.Kegiatan.Count == 0 ? "Kegiatan baru dan kegiatan yang berubah"
             : $"Kegiatan baru dan kegiatan yang berubah ({hp.Kegiatan.Count(k => k.Status == "Baru")} baru, {hp.Kegiatan.Count(k => k.Status != "Baru")} berubah)";
-    }
-
-    Border Kartu(string judul, decimal nilai, string? ket, string? warna = null)
-    {
-        var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = judul, Style = (Style)FindResource("TeksRedup"), FontSize = Huruf.Kecil });
-        var angka = new TextBlock { Text = Kalkulasi.Rp(nilai), FontSize = Huruf.Besar, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-        if (warna != null) angka.Foreground = (Brush)FindResource(warna);
-        sp.Children.Add(angka);
-        if (ket != null) sp.Children.Add(new TextBlock { Text = ket, Style = (Style)FindResource("TeksRedup"), FontSize = Huruf.Kecil });
-        return new Border { Style = (Style)FindResource("Kartu"), Child = sp, MinWidth = 190 };
     }
 }

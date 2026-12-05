@@ -445,6 +445,7 @@ public class IsianAnggaranView : UserControl
     void BangunBelanja()
     {
         TabControl tab = null!;
+        HalamanData hKeg = null!;
         var hBidang = new HalamanData
         {
             JudulData = "Bidang",
@@ -457,9 +458,10 @@ public class IsianAnggaranView : UserControl
         };
         hBidang.Kolom.AddRange(KolomKelompok("Kd Bidang", "Nama Bidang"));
         hBidang.PilihanBerubah += o => _bidangBelanja = (o as BarisKelompok)?.Kode;
-        hBidang.TambahTombol("Kegiatan ›", () => PindahTab(tab, 1), butuhUbah: false, butuhPilih: true, tip: "Buka tab Kegiatan");
+        // Membuka bidang = tampilkan kegiatan bidang itu: pencarian/filter "Belum ada RAB" sebelumnya dikosongkan.
+        hBidang.TambahTombol("Kegiatan ›", () => { if (hKeg.Pencarian != "") hKeg.Pencarian = ""; PindahTab(tab, 1); }, butuhUbah: false, butuhPilih: true, tip: "Buka tab Kegiatan");
 
-        var hKeg = new HalamanData
+        hKeg = new HalamanData
         {
             JudulData = "Kegiatan",
             TanpaForm = true,

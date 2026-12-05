@@ -170,7 +170,7 @@ public class BantuanView : UserControl
     {
         Sub(sp, "Bilah alat (di bawah menu)");
         Tabel(sp,
-            ("Beranda", "Ringkasan APBDes, langkah kerja, dan pemeriksaan."),
+            ("Beranda", "Dasbor skenario aktif (kartu angka & grafik), langkah kerja, dan pemeriksaan."),
             ("Isian Data Anggaran", "Tempat mengisi kegiatan, pendapatan, belanja, dan pembiayaan."),
             ("Bandingkan", "Membandingkan dua skenario (Semula – Menjadi)."),
             ("Tahun / Skenario", "Memilih data yang sedang dikerjakan. Label DRAFT = masih bisa diubah, POSTING = terkunci."),
@@ -301,9 +301,17 @@ public class BantuanView : UserControl
 
     static void BerandaPemeriksaan(StackPanel sp)
     {
+        Par(sp, "Beranda dibuka pertama kali saat aplikasi dijalankan. Bagian atasnya adalah **dasbor** skenario yang sedang aktif; ganti Tahun/Skenario di bilah alat dan dasbor langsung berubah.");
         Tabel(sp,
+            ("Pita hijau", "Tahun, nama skenario, desa, status Draft/Posting, kemajuan langkah kerja, dan tombol status pemeriksaan (klik untuk melihat peringatan)."),
+            ("Kartu angka", "Pendapatan, belanja (dengan % dari total dana), surplus/defisit, pembiayaan netto, dan dana belum dialokasikan / kekurangan dana."),
+            ("Belanja per Bidang", "Diagram batang jumlah dan persen belanja tiap bidang."),
+            ("Komposisi Dana", "Diagram donat porsi tiap sumber dana. Klik nama sumber dana untuk melihat dipakai di kegiatan apa saja."),
+            ("Serapan Sumber Dana", "Batang dipakai dibanding pagu. Merah = KURANG (belanja melebihi dana). Klik untuk rinciannya."),
+            ("10 Kegiatan Terbesar", "Kegiatan dengan pagu terbesar. Klik untuk membuka kegiatan itu."),
+            ("Belanja per Jenis", "Diagram kolom Belanja Pegawai, Barang/Jasa, Modal, dan Tak Terduga."),
+            ("Kesehatan Anggaran", "Jumlah kesalahan, perhatian, kegiatan tanpa RAB, aturan terpenuhi, dan keseimbangan anggaran."),
             ("Langkah Kerja", "Daftar 10 langkah seperti Siskeudes, dengan status selesai/belum dan tombol Buka/Lihat."),
-            ("Posisi Anggaran", "Pendapatan, belanja, surplus/defisit, pembiayaan netto, dan dana belum dialokasikan."),
             ("Perubahan terhadap Semula", "Tampil bila skenario adalah Perubahan APBDes: Semula – Menjadi, kecukupan dana, kegiatan baru/berubah."),
             ("Dana per Sumber Dana", "Pagu, dipakai, sisa tiap sumber dana. Klik dua kali barisnya untuk rincian pemakaian."),
             ("Belanja per Bidang", "Jumlah dan persentase belanja tiap bidang."),

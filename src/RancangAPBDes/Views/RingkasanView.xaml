@@ -5,14 +5,15 @@
     <ScrollViewer x:Name="Gulir" VerticalScrollBarVisibility="Visible">
         <StackPanel Margin="14,10,14,16">
             <TextBlock x:Name="TxtJudul" Style="{StaticResource Judul}" Visibility="Collapsed"/>
-            <TextBlock x:Name="TxtSub" Style="{StaticResource TeksRedup}" Margin="0,0,0,12"/>
+            <TextBlock x:Name="TxtSub" Style="{StaticResource TeksRedup}" Margin="0,0,0,12" Visibility="Collapsed"/>
+
+            <!-- Dasbor skenario aktif: kartu angka, grafik, dan kesehatan anggaran -->
+            <ContentControl x:Name="WadahDasbor" Focusable="False"/>
 
             <TextBlock Text="Langkah Kerja (urutan sama dengan Siskeudes)" Style="{StaticResource SubJudul}" Margin="0,4,0,6"/>
             <Border BorderBrush="{StaticResource Garis}" BorderThickness="1" Background="White" Margin="0,0,0,12">
                 <StackPanel x:Name="PanelLangkah"/>
             </Border>
-            <TextBlock Text="Posisi Anggaran" Style="{StaticResource SubJudul}" Margin="0,4,0,6"/>
-            <WrapPanel x:Name="PanelKartu"/>
 
             <!-- Perubahan APBDes: tampil bila skenario aktif ditautkan ke APBDes Semula -->
             <StackPanel x:Name="PanelPerubahan" Visibility="Collapsed">
